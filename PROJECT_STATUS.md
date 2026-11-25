@@ -26,7 +26,7 @@ The backend already has them, they are tested, and FR-11 (add / view / remove) i
 | 1. Project recovery and configuration (backend) | **Done** — skeleton, settings, migrations, seed, 49/49 endpoint smoke checks |
 | 1. Project recovery (frontend source) | **Done** — `src/` restored by owner 2026-11-25; `npm ci` + `npm run build` pass (bundle size matches the earlier build) |
 | 2. Backend corrections | **Done** 2026-11-25 — email login, profile interests/username, password rules, bug fixes E2–E9, pagination, 129-book catalog (14 genres), Google Books search/import, 61 automated tests passing |
-| 3. Frontend corrections | Not started |
+| 3. Frontend groundwork (accounts) | **Done** 2026-11-25 — API client with token renewal, real register/login/logout, profile saved to server, pinned packages, 15 frontend tests + lint |
 | 4. API integration | Not started |
 | 5. Feature completion (Google Books, profile photo, statuses UI) | Not started |
 | 6. Testing | Not started |
