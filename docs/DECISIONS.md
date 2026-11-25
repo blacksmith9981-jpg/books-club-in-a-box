@@ -1,5 +1,8 @@
 # Decisions
 
+## 2026-11-25 — Real accounts (Phase 3)
+Backend is Django/DRF with Simple JWT (replaces the earlier Express + cookie-session plan; see BooksClubBackend/PROJECT_STATUS.md). The frontend stores the access/refresh token pair in localStorage under `books-club-auth` so readers stay signed in after reload. Trade-off: a script injected into the page could read the tokens; mitigations are that React escapes all user text, the app never uses dangerouslySetInnerHTML, access tokens expire after 30 minutes and refresh tokens rotate and are blacklisted on logout. All API calls go through `src/api.js`, which renews an expired access token once and signs the reader out locally if renewal fails. Login uses email + password (FR-02). Profile edits (username, bio, interests) are saved to the server; interest options come from the catalog genres.
+
 ## Backend boundary
 Plan same-origin Express APIs, server-side opaque sessions, normalized email uniqueness, per-resource authorization and database-backed uniqueness. Keep demo localStorage isolated from real accounts. API_CONTRACT.md and DATA_MODEL.md define implementation targets; provider verification and actual security tests remain required.
 

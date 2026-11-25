@@ -1,9 +1,10 @@
 # Progress
 
 ## Current phase
-Phase 2 — Mock-data frontend
+Integration with the Django backend — Phase 3 (accounts) complete; Phase 4 (connect every page) next.
 
 ## Completed
+- 2026-11-25 Phase 3: `src/api.js` API client (token attach, single shared refresh, readable errors), `AuthContext` (session restore, `RequireAuth`), real register/login/logout forms with server field errors, header shows username + Sign out, profile page saved to the server. Exact package versions pinned; Vitest + Testing Library and ESLint added (`npm test`, `npm run lint`).
 - Expanded backend API contract with payloads, access rules, validation, errors, pagination and acceptance checks; documented relational data model and transaction boundaries. These are design targets, not running backend features.
 - Added create-club form with required name/description, book selection, browser persistence, routed details and automatic creator membership.
 - Added sign-in/register form previews, native validation and explicit non-authenticated messaging; no credentials are stored or transmitted.
@@ -27,9 +28,11 @@ Phase 2 — Mock-data frontend
 - None.
 
 ## Next task
+- Phase 4: replace the remaining demo data (books, clubs, discussions, reviews, recommendations, shelf) with API calls.
 - Finish desktop/mobile review of account, profile and recommendation pages, then prepare the detailed backend contract and database schema. Real authentication remains unimplemented.
 
 ## Verification
+- 2026-11-25 Phase 3: `npm test` 15/15 pass, `npm run lint` clean, `npm run build` passes. Browser check against the real Django API: registered a QA account (auto sign-in, username in header), edited bio + interest and confirmed after reload, signed out (header returns to Sign in, /profile redirects to /login), wrong password shows "Invalid email or password.", correct login with mixed-case email returns to /profile; 375px mobile header fits without horizontal scroll. Found and fixed: stale tab title after reload on protected pages; sign-out from /profile landed on login. QA account deleted afterwards.
 - 2026-11-12: inspected profile at 1280px and 390px, registration at both sizes, and reader-picks mobile header/layout. Profile controls and actions fit mobile. Fixed joined words in document titles and route scrolling that hid the header. Malformed fragment URL rendered without a crash and main landmark received focus. Remaining: full review/recommendation content visual checks and cross-browser coverage.
 - Prior session browser checks confirmed automatic creator membership (discussion form available immediately), empty-message recommendation saving and reload persistence, and registration preview validation/reset without claiming account creation.
 - Added route title/focus/scroll handling, keyboard skip link, useful 404 recovery, and corrected stale homepage copy.

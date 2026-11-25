@@ -1,4 +1,6 @@
-import { NavLink, Route, Routes } from 'react-router-dom'
+import { useState } from 'react'
+import { NavLink, Route, Routes, useNavigate } from 'react-router-dom'
+import { AuthProvider, RequireAuth, useAuth } from './AuthContext'
 import Collection from './Collection'
 import Clubs, { ClubDetail } from './Clubs'
 import Shelf, { ShelfProvider } from './Shelf'
@@ -41,15 +43,38 @@ function Discover() {
   )
 }
 
+function AccountNav() {
+  const { user, checking, logout } = useAuth()
+  const navigate = useNavigate()
+  const [leaving, setLeaving] = useState(false)
+  if (checking) return <span className="account-nav" aria-hidden="true" />
+  if (!user) return <NavLink className="sign-in" to="/login">Sign in</NavLink>
+  async function signOut() {
+    setLeaving(true)
+    navigate('/')  // leave protected pages first, so the login redirect doesn't trigger
+    await logout()
+    setLeaving(false)
+  }
+  return <div className="account-nav">
+    <NavLink className="account-name" to="/profile" aria-label={`Your profile, signed in as ${user.username}`}>{user.username}</NavLink>
+    <button type="button" className="sign-in" onClick={signOut} disabled={leaving}>{leaving ? 'Signing out…' : 'Sign out'}</button>
+  </div>
+}
+
+function FooterAccountLink() {
+  const { user } = useAuth()
+  return user ? <NavLink to="/profile">Your profile</NavLink> : <NavLink to="/login">Account access</NavLink>
+}
+
 export default function App() {
   return (
-    <ShelfProvider><div className="site-frame">
+    <AuthProvider><ShelfProvider><div className="site-frame">
       <RouteAccessibility />
       <a className="skip-link" href="#main-content">Skip to content</a>
       <header className="site-header">
         <NavLink to="/" className="brand" aria-label="Books Club in a Box home"><span>BC</span><i>in a box</i></NavLink>
         <nav aria-label="Primary navigation">{navItems.map(([label, to]) => <NavLink key={to} to={to}>{label}</NavLink>)}</nav>
-        <NavLink className="sign-in" to="/profile">My profile</NavLink>
+        <AccountNav />
       </header>
       <Routes>
         <Route path="/" element={<Discover />} />
@@ -59,12 +84,12 @@ export default function App() {
         <Route path="/shelf" element={<Shelf />} />
         <Route path="/books/:bookId" element={<BookDetail />} />
         <Route path="/recommendations" element={<Recommendations />} />
-        <Route path="/profile" element={<Profile />} />
+        <Route path="/profile" element={<RequireAuth><Profile /></RequireAuth>} />
         <Route path="/login" element={<Auth key="login" />} />
         <Route path="/register" element={<Auth key="register" register />} />
         <Route path="*" element={<Placeholder title="Page not found." />} />
       </Routes>
-      <footer><span>© 2026 Books Club in a Box</span><NavLink to="/login">Account access</NavLink><span>Made for the attentive reader.</span></footer>
-    </div></ShelfProvider>
+      <footer><span>© 2026 Books Club in a Box</span><FooterAccountLink /><span>Made for the attentive reader.</span></footer>
+    </div></ShelfProvider></AuthProvider>
   )
 }
