@@ -4,6 +4,15 @@
 Phase 2 — Mock-data frontend
 
 ## Completed
+- Expanded backend API contract with payloads, access rules, validation, errors, pagination and acceptance checks; documented relational data model and transaction boundaries. These are design targets, not running backend features.
+- Added create-club form with required name/description, book selection, browser persistence, routed details and automatic creator membership.
+- Added sign-in/register form previews, native validation and explicit non-authenticated messaging; no credentials are stored or transmitted.
+- Added editable demo profile: username, biography, reading interests, saved portrait, cancel changes, validation, and browser persistence.
+- Added per-book recommendations with optional messages, editable notes, Reader picks navigation, empty state, and browser-only persistence/error feedback.
+- Added individual book pages and browser-local 1–5 star reviews, editable after saving, with required-text validation and storage-failure feedback.
+- Added My Shelf with collection save/remove controls, shared route state, browser persistence, duplicate protection, empty state, and storage-failure feedback.
+- Added browser-local demo membership, discussion posts, replies, blank-input guards, per-club storage, and storage-failure notices.
+- Built mock club discovery with three reading circles, name/genre search, empty-state reset, linked club details, and current-book artwork.
 - Replaced normal text-only book covers with real edition image URLs, consistent display frames, and an image-error fallback. Recorded the user's cover-quality requirement in engineering rules.
 - Added six sample books, original typographic covers, title/author search, genre filtering, expandable descriptions, and empty-state reset.
 - Audited repository: empty Git repository with no prior application files or commits.
@@ -18,9 +27,18 @@ Phase 2 — Mock-data frontend
 - None.
 
 ## Next task
-- Visually review discovery at desktop/mobile widths, then build club discovery with mock data.
+- Finish desktop/mobile review of account, profile and recommendation pages, then prepare the detailed backend contract and database schema. Real authentication remains unimplemented.
 
 ## Verification
+- 2026-11-12: inspected profile at 1280px and 390px, registration at both sizes, and reader-picks mobile header/layout. Profile controls and actions fit mobile. Fixed joined words in document titles and route scrolling that hid the header. Malformed fragment URL rendered without a crash and main landmark received focus. Remaining: full review/recommendation content visual checks and cross-browser coverage.
+- Prior session browser checks confirmed automatic creator membership (discussion form available immediately), empty-message recommendation saving and reload persistence, and registration preview validation/reset without claiming account creation.
+- Added route title/focus/scroll handling, keyboard skip link, useful 404 recovery, and corrected stale homepage copy.
+- 2026-11-10 build passed; browser create-club form rejected empty input and created a routed QA circle. Creator membership initialization corrected after inspection; retest pending.
+- Profile browser checks from the preceding session passed: save/reload of username, bio and interests; blank username disabled saving; cancel restored saved values.
+- 2026-11-09 browser review QA: keyboard Right arrow changed 4 to 5 stars; saving and reloading retained rating/text; editing text and reloading retained the edit; another book opened with an empty review and disabled save. Labelled QA review remains on Pride and Prejudice. Desktop/mobile review visual QA remains pending.
+- 2026-11-07 shelf browser QA passed: saved Pride and Prejudice from Discover, navigated to My Shelf, confirmed it survived reload, removed that test book, and confirmed the empty shelf survived reload. Original empty shelf state restored.
+- 2026-11-07 mobile visual review at 390×844: all six real covers rendered in the collection; search/filter controls, two-column cards, club navigation/title, and discussion/reply forms fit the viewport. No visible horizontal clipping in inspected views. Viewport override reset afterward.
+- 2026-11-07 browser QA passed: joining, blank-submit disabled state, discussion publishing, reply publishing, and membership/post/reply persistence after reload. Slow Pages remained unjoined when Classics was joined, confirming membership isolation. QA-labelled sample content remains in this browser at localhost:5173.
 - Cover QA found and fixed an image-height issue using an explicit 2:3 cover container. Browser screenshot confirmed complete Pride and Prejudice and To the Lighthouse artwork in the two-column layout. Full mobile/desktop and remaining-cover checks are still pending.
 - `npm run build` passed on 2026-11-06.
 - Browser QA: homepage content and `/clubs` client-side route rendered successfully at `http://localhost:5173`.

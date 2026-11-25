@@ -1,5 +1,34 @@
 # Decisions
 
+## Backend boundary
+Plan same-origin Express APIs, server-side opaque sessions, normalized email uniqueness, per-resource authorization and database-backed uniqueness. Keep demo localStorage isolated from real accounts. API_CONTRACT.md and DATA_MODEL.md define implementation targets; provider verification and actual security tests remain required.
+
+## Route accessibility
+Use rendered heading text to preserve spaces around line breaks. Ordinary route changes scroll to the document top so navigation remains visible; only valid anchors scroll to a section. Invalid encoded fragments are tolerated.
+Client-side navigation updates the document title, focuses the main landmark, and scrolls to the requested section or page top. Keep a keyboard skip link and a useful 404 route. No animation is needed for these accessibility transitions.
+
+## Frontend milestone — clubs and account previews
+Custom clubs persist locally with UUID routes and creator membership. Login/register screens validate sample input only; they must not claim authentication success or persist credentials. Real accounts remain a backend milestone. User requests larger cohesive milestones with verification, rather than separate implementation/testing handoffs.
+
+## Demo profile
+Header now opens a clearly labelled browser-local profile instead of an inert sign-in button. This does not simulate real authentication. Profile edits are separate from the fixed Guest Reader labels in existing demo content until identity integration.
+
+## Demo recommendations
+Keep one recommendation per book per browser, with an optional editable note. Reader picks shows only the visitor's local demo recommendations; saving does not send messages or imply public publication.
+
+## Demo reviews
+Browser checks confirmed native keyboard rating selection and per-book persistence on 2026-11-09. Keep labelled QA content distinct from real reader reviews.
+One editable Guest Reader review per book, stored under a book-specific browser key. Native radio inputs provide keyboard-operable 1–5 ratings. Do not present local reviews as shared community ratings.
+
+## Demo reading list
+Use shared React context across collection and shelf routes, persisting only valid unique sample book IDs in localStorage. Browser-only data is explicitly labelled; backend account ownership will replace this demo storage later.
+
+## Demo discussions
+Use per-club localStorage and a clearly labelled Guest Reader identity for frontend demonstration. This is not authentication or shared persistence. Membership gates reading and writing in the UI; real authorization must be enforced by the future backend. Preserve posts when leaving a demo club.
+
+## Mock club discovery
+Club pages reuse the real book-cover component and show clearly labelled sample membership counts. Each club has a routed detail page; joining and discussions remain deferred to the next cohesive task.
+
 ## Discovery collection
 Keep sample books in a separate data module. Search and genre filters combine; native details controls expose descriptions accessibly.
 
