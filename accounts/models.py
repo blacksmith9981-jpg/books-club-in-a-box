@@ -5,9 +5,10 @@ from django.dispatch import receiver
 
 
 class Profile(models.Model):
-    """User ki extra info (bio). Django ka User model username/email/password sambhalta hai."""
+    """Extra reader info. Django's User model handles username/email/password."""
     user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="profile")
     bio = models.TextField(blank=True, default="")
+    interests = models.JSONField(default=list, blank=True)  # e.g. ["Classics", "Fantasy"]
 
     def __str__(self):
         return f"Profile of {self.user.username}"

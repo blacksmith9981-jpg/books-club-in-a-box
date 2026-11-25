@@ -1,9 +1,11 @@
-from django.db.models import Count, Q
+from django.db import IntegrityError, transaction
+from django.db.models import Count, Exists, OuterRef, Q, Value
 from django.shortcuts import get_object_or_404
 from rest_framework import generics, permissions, status
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from config.pagination import StandardPagination
 from .models import BookClub, Membership
 from .serializers import ClubSerializer, MemberSerializer
 
@@ -13,24 +15,40 @@ class IsCreatorOrReadOnly(permissions.BasePermission):
         return request.method in permissions.SAFE_METHODS or obj.creator == request.user
 
 
+def clubs_for(user):
+    qs = BookClub.objects.select_related("creator", "current_book").annotate(
+        member_count=Count("memberships", distinct=True)
+    ).order_by("-created_at", "-id")
+    if user.is_authenticated:
+        return qs.annotate(is_member=Exists(Membership.objects.filter(club=OuterRef("pk"), user=user)))
+    return qs.annotate(is_member=Value(False))
+
+
 class ClubListCreateView(generics.ListCreateAPIView):
-    """GET /api/clubs/?search=...&mine=true   |   POST /api/clubs/"""
+    """GET /api/clubs/?search=...&mine=true&page=1   |   POST /api/clubs/"""
     serializer_class = ClubSerializer
     permission_classes = [permissions.IsAuthenticatedOrReadOnly]
+    pagination_class = StandardPagination
 
     def get_queryset(self):
-        qs = BookClub.objects.annotate(member_count=Count("memberships"))
-        search = self.request.query_params.get("search")
+        qs = clubs_for(self.request.user)
+        search = self.request.query_params.get("search", "").strip()
         if search:
-            qs = qs.filter(Q(name__icontains=search) | Q(description__icontains=search))
+            qs = qs.filter(Q(name__icontains=search) | Q(description__icontains=search)
+                           | Q(current_book__title__icontains=search) | Q(current_book__genre__icontains=search))
         if self.request.query_params.get("mine") == "true" and self.request.user.is_authenticated:
-            qs = qs.filter(id__in=Membership.objects.filter(user=self.request.user).values("club_id"))
+            qs = qs.filter(memberships__user=self.request.user)
         return qs
 
-    def perform_create(self, serializer):
-        club = serializer.save(creator=self.request.user)
-        # Creator automatically club ka admin member ban jata hai
-        Membership.objects.create(user=self.request.user, club=club, role="admin")
+    def create(self, request, *args, **kwargs):
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        # Club + creator membership are saved together, or not at all.
+        with transaction.atomic():
+            club = serializer.save(creator=request.user)
+            Membership.objects.create(user=request.user, club=club, role="admin")
+        club = clubs_for(request.user).get(pk=club.pk)
+        return Response(self.get_serializer(club).data, status=status.HTTP_201_CREATED)
 
 
 class ClubDetailView(generics.RetrieveUpdateDestroyAPIView):
@@ -38,7 +56,12 @@ class ClubDetailView(generics.RetrieveUpdateDestroyAPIView):
     permission_classes = [permissions.IsAuthenticatedOrReadOnly, IsCreatorOrReadOnly]
 
     def get_queryset(self):
-        return BookClub.objects.annotate(member_count=Count("memberships"))
+        return clubs_for(self.request.user)
+
+    def update(self, request, *args, **kwargs):
+        super().update(request, *args, **kwargs)
+        club = clubs_for(request.user).get(pk=kwargs["pk"])
+        return Response(self.get_serializer(club).data)
 
 
 class JoinClubView(APIView):
@@ -46,10 +69,13 @@ class JoinClubView(APIView):
 
     def post(self, request, pk):
         club = get_object_or_404(BookClub, pk=pk)
-        _, created = Membership.objects.get_or_create(user=request.user, club=club)
+        try:
+            _, created = Membership.objects.get_or_create(user=request.user, club=club)
+        except IntegrityError:  # two join requests at the same moment
+            created = False
         if not created:
-            return Response({"detail": "Aap pehle se is club ke member hain."}, status=status.HTTP_400_BAD_REQUEST)
-        return Response({"detail": "Club join ho gaya."}, status=status.HTTP_201_CREATED)
+            return Response({"detail": "You are already a member of this club."}, status=status.HTTP_400_BAD_REQUEST)
+        return Response({"detail": "You joined the club."}, status=status.HTTP_201_CREATED)
 
 
 class LeaveClubView(APIView):
@@ -58,11 +84,11 @@ class LeaveClubView(APIView):
     def post(self, request, pk):
         club = get_object_or_404(BookClub, pk=pk)
         if club.creator == request.user:
-            return Response({"detail": "Club creator club chhod nahi sakta."}, status=status.HTTP_400_BAD_REQUEST)
+            return Response({"detail": "The club creator cannot leave the club."}, status=status.HTTP_400_BAD_REQUEST)
         deleted, _ = Membership.objects.filter(user=request.user, club=club).delete()
         if not deleted:
-            return Response({"detail": "Aap is club ke member nahi hain."}, status=status.HTTP_400_BAD_REQUEST)
-        return Response({"detail": "Club chhod diya."})
+            return Response({"detail": "You are not a member of this club."}, status=status.HTTP_400_BAD_REQUEST)
+        return Response({"detail": "You left the club. Your posts are kept."})
 
 
 class ClubMembersView(generics.ListAPIView):
@@ -70,4 +96,5 @@ class ClubMembersView(generics.ListAPIView):
     permission_classes = [permissions.AllowAny]
 
     def get_queryset(self):
-        return Membership.objects.filter(club_id=self.kwargs["pk"]).select_related("user")
+        get_object_or_404(BookClub, pk=self.kwargs["pk"])
+        return Membership.objects.filter(club_id=self.kwargs["pk"]).select_related("user").order_by("joined_at")

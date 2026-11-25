@@ -1,7 +1,6 @@
 # Books Club in a Box - Backend Setup
 
-This folder is now a complete Django project (manage.py, config/settings.py,
-app configs and migrations are included). Database: SQLite (`db.sqlite3`).
+Django + Django REST Framework + Simple JWT. Database: SQLite (`db.sqlite3`).
 
 ## First-time setup (PowerShell, inside the `BooksClubBackend` folder)
 
@@ -12,12 +11,21 @@ app configs and migrations are included). Database: SQLite (`db.sqlite3`).
     python manage.py seed_books
     python manage.py createsuperuser
 
+`seed_books` loads 129 books in 14 genres from `books/data/catalog.json`
+(covers from Open Library). It is safe to run again; it never duplicates books.
+
 ## Every day
 
     .\venv\Scripts\Activate.ps1
     python manage.py runserver
 
 API: http://127.0.0.1:8000/api/books/   Admin panel: http://127.0.0.1:8000/admin/
+
+## Run the automated tests
+
+    python manage.py test
+
+Expected: `Ran 61 tests ... OK`.
 
 ## Configuration (environment variables, optional for local work)
 
@@ -27,51 +35,59 @@ API: http://127.0.0.1:8000/api/books/   Admin panel: http://127.0.0.1:8000/admin
 | DJANGO_DEBUG | true | Set `false` when deployed |
 | DJANGO_ALLOWED_HOSTS | localhost,127.0.0.1 | Comma-separated |
 | CORS_ALLOWED_ORIGINS | http://localhost:5173,http://127.0.0.1:5173 | Frontend addresses allowed to call the API |
+| GOOGLE_BOOKS_API_KEY | (none) | Free key that enables "search Google Books". Without it Google refuses requests and the API answers 503 with a friendly message; the local catalog still works. |
+
+Set a variable for the current PowerShell window only (never commit keys):
+
+    $env:GOOGLE_BOOKS_API_KEY = "paste-your-key-here"
+    python manage.py runserver
+
+### Getting a free Google Books API key
+1. Open https://console.cloud.google.com/ and sign in.
+2. Create a project (any name). Do not enable billing.
+3. "APIs & Services" -> "Library" -> search "Books API" -> Enable.
+4. "APIs & Services" -> "Credentials" -> "Create credentials" -> "API key". Copy it.
+5. Optional but recommended: "Restrict key" -> API restrictions -> Books API.
 
 ## Tokens
-Access token lasts 30 minutes, refresh token 7 days. Refresh tokens are
+Login returns an access token (30 minutes) and a refresh token (7 days).
+Send `Authorization: Bearer <access>` on protected requests. Refresh tokens are
 **rotated**: every `/api/auth/token/refresh/` call returns a new refresh token
 and the old one stops working, so the frontend must save the new one.
 
-## API List
-| Kaam | Method | URL | Login? |
+## API list
+
+Lists marked "paged" return `{"count", "next", "previous", "results": [...]}`
+and accept `?page=` and `?page_size=` (default 24, max 100).
+
+| Purpose | Method | URL | Login? |
 |---|---|---|---|
-| Register | POST | /api/auth/register/ | Nahi |
-| Login | POST | /api/auth/login/ | Nahi |
-| Logout | POST | /api/auth/logout/ {"refresh": "..."} | Haan |
-| Token refresh | POST | /api/auth/token/refresh/ | Nahi |
-| Profile dekho/badlo | GET/PATCH | /api/me/ | Haan |
-| Books list/search | GET | /api/books/?search=&genre= | Nahi |
-| Book detail | GET | /api/books/<id>/ | Nahi |
-| Clubs list | GET | /api/clubs/?search=&mine=true | Nahi |
-| Club banao | POST | /api/clubs/ | Haan |
-| Club detail/edit/delete | GET/PATCH/DELETE | /api/clubs/<id>/ | Edit: creator |
-| Club join | POST | /api/clubs/<id>/join/ | Haan |
-| Club leave | POST | /api/clubs/<id>/leave/ | Haan |
-| Club members | GET | /api/clubs/<id>/members/ | Nahi |
-| Discussions list/create | GET/POST | /api/clubs/<id>/discussions/ | POST: member |
-| Discussion detail | GET/PATCH/DELETE | /api/discussions/<id>/ | Edit: author |
-| Comments list/create | GET/POST | /api/discussions/<id>/comments/ | POST: member |
-| Comment edit/delete | PATCH/DELETE | /api/comments/<id>/ | author |
-| Reviews list/create | GET/POST | /api/books/<id>/reviews/ | POST: Haan |
-| Review edit/delete | PATCH/DELETE | /api/reviews/<id>/ | owner |
-| Recommend karo | POST | /api/recommendations/ | Haan |
-| Recommendations dekho | GET | /api/recommendations/?box=received|sent|club&club=<id> | Haan |
-| Reading list | GET | /api/reading-list/?status=reading | Haan |
-| Book save | POST | /api/reading-list/ {"book": 1, "status": "want_to_read"} | Haan |
-| Status badlo | PATCH | /api/reading-list/<book_id>/ {"status": "finished"} | Haan |
-| Book hatao | DELETE | /api/reading-list/<book_id>/ | Haan |
+| Register | POST | /api/auth/register/ `{username, email, password}` | No |
+| Login (email) | POST | /api/auth/login/ `{email, password}` -> `{access, refresh, user}` | No |
+| Logout | POST | /api/auth/logout/ `{refresh}` | Yes |
+| Token refresh | POST | /api/auth/token/refresh/ `{refresh}` | No |
+| View / edit own profile | GET / PATCH | /api/me/ `{username, email, bio, interests[]}` | Yes |
+| Books (paged) | GET | /api/books/?search=&genre=&ordering=title\|author\|newest\|oldest\|rating | No |
+| Genres with counts | GET | /api/books/genres/ | No |
+| Book detail | GET | /api/books/<id>/ | No |
+| Search Google Books | GET | /api/books/external-search/?q= | No |
+| Save a Google book locally | POST | /api/books/import/ `{google_volume_id}` | Yes |
+| Clubs (paged) | GET | /api/clubs/?search=&mine=true | No |
+| Create club | POST | /api/clubs/ `{name, description, current_book?}` | Yes |
+| Club detail / edit / delete | GET / PATCH / DELETE | /api/clubs/<id>/ | Edit: creator |
+| Join / leave club | POST | /api/clubs/<id>/join/ , /api/clubs/<id>/leave/ | Yes |
+| Club members | GET | /api/clubs/<id>/members/ | No |
+| Discussions (paged) / create | GET / POST | /api/clubs/<id>/discussions/ `{content, title?}` | Read: anyone. Post: member |
+| Discussion detail / edit / delete | GET / PATCH / DELETE | /api/discussions/<id>/ | Edit: author |
+| Comments / add comment | GET / POST | /api/discussions/<id>/comments/ `{content}` | Read: anyone. Post: member |
+| Comment edit / delete | PATCH / DELETE | /api/comments/<id>/ | Author |
+| Reviews / add review | GET / POST | /api/books/<id>/reviews/ `{rating 1-5, text?}` | Post: yes (one per book) |
+| Review edit / delete | PATCH / DELETE | /api/reviews/<id>/ | Owner |
+| Recommend | POST | /api/recommendations/ `{book, to_username? , club?, message?}` | Yes |
+| Recommendations | GET | /api/recommendations/?box=received\|sent\|club&club=<id> | Yes |
+| Reading list | GET | /api/reading-list/?status=want_to_read\|reading\|finished | Yes |
+| Save book | POST | /api/reading-list/ `{book, status?}` | Yes |
+| Change status | PATCH | /api/reading-list/<book_id>/ `{status}` | Yes |
+| Remove book | DELETE | /api/reading-list/<book_id>/ | Yes |
 
-status values: want_to_read, reading, finished
-
-## Token kaise bhejte hain
-Login ke baad `access` token milta hai. Har protected request ke headers mein:
-    Authorization: Bearer <access token>
-
-## Sample JSON
-Club banana:      {"name": "Fiction Lovers", "description": "Novels discuss karte hain", "current_book": 1}
-Discussion:       {"title": "Ending kaisi lagi?", "content": "Apni raye likhein"}
-Comment:          {"content": "Mujhe pasand aayi"}
-Review:           {"rating": 5, "text": "Zabardast book"}
-Recommendation:   {"book": 2, "to_username": "ali", "message": "Ye parho!"}
-                  ya club mein: {"book": 2, "club": 1, "message": "Is mahine ke liye"}
+Errors use DRF's format: `{"field": ["message"]}` for validation, `{"detail": "message"}` otherwise.

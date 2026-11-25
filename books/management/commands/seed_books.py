@@ -1,27 +1,43 @@
+import json
+from pathlib import Path
+
 from django.core.management.base import BaseCommand
+from django.db import transaction
+
 from books.models import Book
 
-SAMPLE = [
-    ("The Alchemist", "Paulo Coelho", "Fiction", "Ek charwaha apne khwab ki talaash mein nikalta hai.", 1988),
-    ("Atomic Habits", "James Clear", "Self-Help", "Chhoti aadaton se bari tabdeeli.", 2018),
-    ("1984", "George Orwell", "Dystopian", "Ek surveillance state ki kahani.", 1949),
-    ("Pride and Prejudice", "Jane Austen", "Romance", "Elizabeth Bennet aur Mr. Darcy ki kahani.", 1813),
-    ("The Hobbit", "J.R.R. Tolkien", "Fantasy", "Bilbo Baggins ka safar.", 1937),
-    ("Sapiens", "Yuval Noah Harari", "History", "Insaan ki tareekh ka mukhtasar jaiza.", 2011),
-    ("To Kill a Mockingbird", "Harper Lee", "Classic", "Insaaf aur nasli imtiyaz par kahani.", 1960),
-    ("The Kite Runner", "Khaled Hosseini", "Fiction", "Dosti, gunah aur maafi.", 2003),
-]
+CATALOG = Path(__file__).resolve().parents[2] / "data" / "catalog.json"
+
+
+def cover_for(isbn):
+    return f"https://covers.openlibrary.org/b/isbn/{isbn}-L.jpg" if isbn else ""
 
 
 class Command(BaseCommand):
-    help = "Sample books database mein daalta hai"
+    help = "Loads the book catalog (books/data/catalog.json). Safe to run repeatedly."
 
+    @transaction.atomic
     def handle(self, *args, **options):
-        created = 0
-        for title, author, genre, desc, year in SAMPLE:
-            _, was_created = Book.objects.get_or_create(
-                title=title,
-                defaults={"author": author, "genre": genre, "description": desc, "published_year": year},
-            )
-            created += was_created
-        self.stdout.write(self.style.SUCCESS(f"{created} nayi books add hui."))
+        entries = json.loads(CATALOG.read_text(encoding="utf-8"))
+        created = updated = 0
+        for entry in entries:
+            fields = {
+                "author": entry["author"],
+                "genre": entry["genre"],
+                "description": entry["description"],
+                "published_year": entry.get("published_year"),
+                "isbn": entry.get("isbn", ""),
+                "cover_url": cover_for(entry.get("isbn")),
+                "source": "catalog",
+            }
+            # Match on title so re-running (or upgrading an older seed) never duplicates.
+            book = Book.objects.filter(title__iexact=entry["title"]).first()
+            if book:
+                for name, value in fields.items():
+                    setattr(book, name, value)
+                book.save()
+                updated += 1
+            else:
+                Book.objects.create(title=entry["title"], **fields)
+                created += 1
+        self.stdout.write(self.style.SUCCESS(f"Catalog loaded: {created} new, {updated} updated, {Book.objects.count()} total."))

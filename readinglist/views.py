@@ -1,8 +1,12 @@
+from django.db import IntegrityError
 from django.shortcuts import get_object_or_404
 from rest_framework import generics, permissions
+from rest_framework.exceptions import ValidationError
 
 from .models import ReadingListItem
 from .serializers import ReadingListItemSerializer
+
+VALID_STATUSES = {choice for choice, _ in ReadingListItem.STATUS_CHOICES}
 
 
 class ReadingListView(generics.ListCreateAPIView):
@@ -13,16 +17,26 @@ class ReadingListView(generics.ListCreateAPIView):
     def get_queryset(self):
         qs = ReadingListItem.objects.filter(user=self.request.user).select_related("book")
         status = self.request.query_params.get("status")
-        return qs.filter(status=status) if status else qs
+        if status:
+            if status not in VALID_STATUSES:
+                raise ValidationError({"status": f"Use one of: {', '.join(sorted(VALID_STATUSES))}."})
+            qs = qs.filter(status=status)
+        return qs
 
     def perform_create(self, serializer):
-        serializer.save(user=self.request.user)
+        try:
+            serializer.save(user=self.request.user)
+        except IntegrityError:
+            raise ValidationError({"book": ["This book is already on your reading list."]})
 
 
 class ReadingListItemView(generics.RetrieveUpdateDestroyAPIView):
-    """PATCH/DELETE /api/reading-list/<book_id>/   (book ki id use hoti hai)"""
+    """GET/PATCH/DELETE /api/reading-list/<book_id>/   (uses the BOOK id; own items only)"""
     serializer_class = ReadingListItemSerializer
     permission_classes = [permissions.IsAuthenticated]
 
     def get_object(self):
-        return get_object_or_404(ReadingListItem, user=self.request.user, book_id=self.kwargs["book_id"])
+        return get_object_or_404(
+            ReadingListItem.objects.select_related("book"),
+            user=self.request.user, book_id=self.kwargs["book_id"],
+        )

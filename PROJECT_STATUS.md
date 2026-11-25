@@ -25,12 +25,17 @@ The backend already has them, they are tested, and FR-11 (add / view / remove) i
 |---|---|
 | 1. Project recovery and configuration (backend) | **Done** — skeleton, settings, migrations, seed, 49/49 endpoint smoke checks |
 | 1. Project recovery (frontend source) | **Done** — `src/` restored by owner 2026-11-25; `npm ci` + `npm run build` pass (bundle size matches the earlier build) |
-| 2. Backend corrections | Not started |
+| 2. Backend corrections | **Done** 2026-11-25 — email login, profile interests/username, password rules, bug fixes E2–E9, pagination, 129-book catalog (14 genres), Google Books search/import, 61 automated tests passing |
 | 3. Frontend corrections | Not started |
 | 4. API integration | Not started |
 | 5. Feature completion (Google Books, profile photo, statuses UI) | Not started |
 | 6. Testing | Not started |
 | 7. Finalization | Not started |
 
-## Known backend issues to fix in Phase 2
-E1 login by email (FR-02) · E2 duplicate email on profile update · E3 username/interests in profile (FR-12) · E5 reading-list PATCH can change book → 500 · E6 club + membership not atomic · E7 duplicate review race → 500 · E8 recommendation edge cases · E9 discussion title vs frontend body-only form · weak password validation at registration · no pagination · N+1 queries · no automated tests.
+## Phase 2 notes
+- All audit issues E1–E9 fixed and covered by tests (E4 resolved by decision D4: public read, member-only posting).
+- Google Books refuses keyless requests from this network (quota 0, checked 2026-11-25). The search endpoint returns a friendly 503 until `GOOGLE_BOOKS_API_KEY` is set; see SETUP.md.
+- The catalog is curated in `books/data/catalog.json` (descriptions written for this project; covers via Open Library ISBN, all 129 checked to exist on 2026-11-25).
+- Email uniqueness is enforced in the API (case-insensitive) rather than as a database constraint, because the project uses Django's built-in User model.
+- API error messages are now English to match the frontend.
+- Next (Phase 3): frontend API client + real register/login/logout.
