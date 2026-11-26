@@ -1,40 +1,130 @@
-import { createContext, useContext, useState } from 'react'
-import { Link } from 'react-router-dom'
-import { books } from './books'
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
+import { Link, useLocation } from 'react-router-dom'
+import { api } from './api'
+import { useAuth } from './AuthContext'
 import BookCover from './BookCover'
+import { LoadError, Loading } from './ui'
+
+export const STATUSES = [
+  ['want_to_read', 'Want to read'],
+  ['reading', 'Currently reading'],
+  ['finished', 'Finished'],
+]
+const statusLabel = Object.fromEntries(STATUSES)
 
 const ShelfContext = createContext(null)
+
 export function ShelfProvider({ children }) {
-  const [ids, setIds] = useState(() => {
-    try {
-      const saved = JSON.parse(localStorage.getItem('books-club-shelf'))
-      return Array.isArray(saved) ? [...new Set(saved.filter(id => books.some(book => book.id === id)))] : []
-    } catch { return [] }
-  })
+  const { user } = useAuth()
+  const [items, setItems] = useState([])       // reading-list entries from the API
+  const [state, setState] = useState({ loading: false, error: null })
   const [notice, setNotice] = useState('')
-  function toggle(id) {
-    const removing = ids.includes(id)
-    const next = removing ? ids.filter(item => item !== id) : [...ids, id]
-    setIds(next)
-    const title = books.find(book => book.id === id)?.title
+  const [busy, setBusy] = useState(() => new Set())
+
+  const load = useCallback(() => {
+    if (!user) { setItems([]); return }
+    setState({ loading: true, error: null })
+    api.get('/reading-list/')
+      .then(data => { setItems(data); setState({ loading: false, error: null }) })
+      .catch(error => setState({ loading: false, error }))
+  }, [user])
+  useEffect(() => { load() }, [load])
+
+  const byBook = useMemo(() => new Map(items.map(item => [item.book, item])), [items])
+
+  const withBusy = useCallback(async (bookId, work) => {
+    setBusy(current => new Set(current).add(bookId))
+    try { await work() } finally {
+      setBusy(current => { const next = new Set(current); next.delete(bookId); return next })
+    }
+  }, [])
+
+  const toggle = useCallback(book => withBusy(book.id, async () => {
     try {
-      localStorage.setItem('books-club-shelf', JSON.stringify(next))
-      setNotice(removing ? title + ' removed from your shelf.' : title + ' saved to your shelf.')
-    } catch { setNotice('Your shelf changed, but browser storage is unavailable. Changes will not survive a reload.') }
-  }
-  return <ShelfContext.Provider value={{ ids, toggle, notice }}>{children}</ShelfContext.Provider>
+      if (byBook.has(book.id)) {
+        await api.delete(`/reading-list/${book.id}/`)
+        setItems(current => current.filter(item => item.book !== book.id))
+        setNotice(`${book.title} removed from your shelf.`)
+      } else {
+        const created = await api.post('/reading-list/', { book: book.id })
+        setItems(current => [created, ...current])
+        setNotice(`${book.title} saved to your shelf.`)
+      }
+    } catch (error) {
+      setNotice(`Could not update your shelf: ${error.message}`)
+    }
+  }), [byBook, withBusy])
+
+  const setStatus = useCallback((book, status) => withBusy(book.id, async () => {
+    try {
+      const updated = await api.patch(`/reading-list/${book.id}/`, { status })
+      setItems(current => current.map(item => item.book === book.id ? updated : item))
+      setNotice(`${book.title} marked as “${statusLabel[status]}”.`)
+    } catch (error) {
+      setNotice(`Could not change the status: ${error.message}`)
+    }
+  }), [withBusy])
+
+  const value = useMemo(() => ({ items, byBook, toggle, setStatus, notice, busy, ...state, reload: load }), [items, byBook, toggle, setStatus, notice, busy, state, load])
+  return <ShelfContext.Provider value={value}>{children}</ShelfContext.Provider>
 }
+
+export function useShelf() {
+  return useContext(ShelfContext)
+}
+
 export function ShelfButton({ book }) {
-  const { ids, toggle } = useContext(ShelfContext)
-  const saved = ids.includes(book.id)
-  return <button className="shelf-button" aria-pressed={saved} aria-label={saved ? 'Remove ' + book.title + ' from shelf' : 'Save ' + book.title + ' to shelf'} onClick={() => toggle(book.id)}>{saved ? '✓ Saved · Remove' : '+ Save to my shelf'}</button>
+  const { user } = useAuth()
+  const { byBook, toggle, busy } = useShelf()
+  const location = useLocation()
+  if (!user) return <Link className="shelf-button" to="/login" state={{ from: location.pathname + location.hash }}>+ Sign in to save</Link>
+  const entry = byBook.get(book.id)
+  const working = busy.has(book.id)
+  return <button className="shelf-button" aria-pressed={Boolean(entry)} disabled={working}
+    aria-label={entry ? `Remove ${book.title} from shelf` : `Save ${book.title} to shelf`}
+    onClick={() => toggle(book)}>
+    {working ? 'Saving…' : entry ? `✓ ${statusLabel[entry.status]} · Remove` : '+ Save to my shelf'}
+  </button>
 }
+
 export function ShelfNotice() {
-  const { notice } = useContext(ShelfContext)
+  const { notice } = useShelf()
   return <p className="demo-note shelf-notice" role="status">{notice}</p>
 }
+
 export default function Shelf() {
-  const { ids } = useContext(ShelfContext)
-  const saved = ids.map(id => books.find(book => book.id === id))
-  return <main className="clubs-page"><header className="clubs-intro"><p className="eyebrow">Your personal reading list</p><h1>A little space<br /><em>for your next escape.</em></h1><p className="lede">The books you want to come back to, all in one place.</p><p className="demo-note">Demo shelf · Saved in this browser only.</p></header><ShelfNotice />{saved.length ? <><p className="result-count">{saved.length} {saved.length === 1 ? 'book' : 'books'} on your shelf</p><div className="book-grid">{saved.map(book => <article className="book-card" key={book.id}><BookCover book={book} /><p className="book-genre">{book.genre}</p><h2>{book.title}</h2><p className="book-author">by {book.author}</p><ShelfButton book={book} /></article>)}</div></> : <section className="empty-shelf"><p className="eyebrow">A fresh beginning</p><h2>Every shelf starts with one book.</h2><p>Explore the collection and save something that speaks to you.</p><Link className="button button-primary" to="/#collection">Find your first book →</Link></section>}</main>
+  const { items, loading, error, reload, setStatus, busy } = useShelf()
+  const [filter, setFilter] = useState('all')
+  const visible = filter === 'all' ? items : items.filter(item => item.status === filter)
+  const count = status => items.filter(item => item.status === status).length
+
+  return <main className="clubs-page">
+    <header className="clubs-intro"><p className="eyebrow">Your personal reading list</p><h1>A little space<br /><em>for your next escape.</em></h1><p className="lede">The books you want to read, are reading, and have finished, all in one place.</p></header>
+    <div className="shelf-tabs" role="group" aria-label="Filter by reading status">
+      <button type="button" aria-pressed={filter === 'all'} onClick={() => setFilter('all')}>All ({items.length})</button>
+      {STATUSES.map(([value, label]) => <button type="button" key={value} aria-pressed={filter === value} onClick={() => setFilter(value)}>{label} ({count(value)})</button>)}
+    </div>
+    <ShelfNotice />
+    {loading && <Loading label="Opening your shelf…" />}
+    {error && <LoadError error={error} onRetry={reload} />}
+    {!loading && !error && (visible.length ? <>
+      <p className="result-count">{visible.length} {visible.length === 1 ? 'book' : 'books'}{filter !== 'all' ? ` · ${statusLabel[filter]}` : ''}</p>
+      <div className="book-grid">{visible.map(item => {
+        const book = item.book_detail
+        return <article className="book-card" key={item.id}>
+          <BookCover book={book} />
+          <p className="book-genre">{book.genre}</p><h2><Link to={`/books/${book.id}`}>{book.title}</Link></h2><p className="book-author">by {book.author}</p>
+          <label className="status-picker">Reading status
+            <select value={item.status} disabled={busy.has(book.id)} onChange={event => setStatus(book, event.target.value)}>
+              {STATUSES.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+            </select>
+          </label>
+          <ShelfButton book={book} />
+        </article>
+      })}</div>
+    </> : <section className="empty-shelf"><p className="eyebrow">A fresh beginning</p>
+      <h2>{filter === 'all' ? 'Every shelf starts with one book.' : `Nothing marked “${statusLabel[filter]}” yet.`}</h2>
+      <p>{filter === 'all' ? 'Explore the collection and save something that speaks to you.' : 'Change a book’s status from the list, or browse the collection.'}</p>
+      <Link className="button button-primary" to="/#collection">Find a book →</Link></section>)}
+  </main>
 }

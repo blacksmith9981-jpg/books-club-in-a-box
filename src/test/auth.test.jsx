@@ -31,6 +31,7 @@ describe('sign in, register, sign out', () => {
     await user.type(screen.getByLabelText('Password'), 'wrong')
     await user.click(screen.getByRole('button', { name: 'Sign in' }))
     expect(await screen.findByRole('alert')).toHaveTextContent('Invalid email or password.')
+    expect(screen.getByRole('link', { name: /create an account with this email/i })).toHaveAttribute('href', '/register')
     expect(tokens.get()).toBeNull()
   })
 
@@ -73,7 +74,7 @@ describe('sign in, register, sign out', () => {
     await user.type(screen.getByLabelText('Confirm password'), 'Correct-pass-1')
     await user.click(screen.getByRole('button', { name: 'Create account' }))
     expect(await screen.findByRole('link', { name: /signed in as alice/i })).toBeInTheDocument()
-    expect(calls.map(call => call.key)).toEqual(['POST /auth/register/', 'POST /auth/login/'])
+    expect(calls.map(call => call.key).slice(0, 2)).toEqual(['POST /auth/register/', 'POST /auth/login/'])
   })
 
   it('restores a saved session on reload and signs out', async () => {

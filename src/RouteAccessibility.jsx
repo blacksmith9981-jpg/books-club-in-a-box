@@ -1,26 +1,47 @@
 import { useEffect } from 'react'
 import { useLocation } from 'react-router-dom'
-import { useAuth } from './AuthContext'
+
+const SITE = 'Books Club in a Box'
+
+function headingText(main) {
+  const heading = main?.querySelector('h1')
+  // innerText keeps the spaces around <br>; textContent is a fallback for environments without layout (tests).
+  const text = heading ? (heading.innerText ?? heading.textContent ?? '') : ''
+  return text.replace(/\s+/g, ' ').trim()
+}
 
 export default function RouteAccessibility() {
   const { pathname, hash } = useLocation()
-  // Re-run once the saved session is confirmed, so protected pages get their real title.
-  const { checking } = useAuth()
+
+  // On every route change: focus the main landmark and scroll to the anchor or page top.
   useEffect(() => {
     const main = document.querySelector('main')
     if (!main) return
     main.id = 'main-content'
     main.tabIndex = -1
-    const heading = main.querySelector('h1')
-    // innerText keeps the spaces around <br>; textContent is a fallback for environments without layout (tests).
-    const headingText = heading ? (heading.innerText ?? heading.textContent ?? '') : ''
-    document.title = (headingText.replace(/\s+/g, ' ').trim() || 'Discover') + ' · Books Club in a Box'
     let anchor = hash.slice(1)
     try { anchor = decodeURIComponent(anchor) } catch { /* Malformed fragments must not crash navigation. */ }
     const target = anchor ? document.getElementById(anchor) : null
     if (target) target.scrollIntoView?.({ block: 'start', behavior: 'instant' })
     else window.scrollTo?.({ top: 0, behavior: 'instant' })
     main.focus({ preventScroll: true })
-  }, [pathname, hash, checking])
+  }, [pathname, hash])
+
+  // Keep the tab title in sync with the page heading, including pages whose heading
+  // only appears after their data has loaded (book, club, profile pages).
+  useEffect(() => {
+    const update = () => {
+      const main = document.querySelector('main')
+      if (main && !main.id) { main.id = 'main-content'; main.tabIndex = -1 }
+      const text = headingText(main)
+      const next = text ? `${text} · ${SITE}` : SITE
+      if (document.title !== next) document.title = next
+    }
+    update()
+    if (typeof MutationObserver === 'undefined') return
+    const observer = new MutationObserver(update)
+    observer.observe(document.body, { childList: true, subtree: true, characterData: true })
+    return () => observer.disconnect()
+  }, [pathname])
   return null
 }

@@ -1,0 +1,165 @@
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { MemoryRouter } from 'react-router-dom'
+import App from '../App'
+import { tokens } from '../api'
+import { ALICE, fakeServer } from './fakeServer'
+
+afterEach(() => vi.unstubAllGlobals())
+
+const renderAt = path => render(<MemoryRouter initialEntries={[path]}><App /></MemoryRouter>)
+const book = (id, title, extra = {}) => ({ id, title, author: 'Author ' + id, genre: 'Classics', description: 'About ' + title, cover_url: '', published_year: 1900, avg_rating: null, review_count: 0, ...extra })
+const page = (results, next = null, count = results.length) => ({ count, next, previous: null, results })
+const signIn = () => tokens.set({ access: 'A', refresh: 'R' })
+
+describe('book catalog', () => {
+  it('lists books from the API and loads more pages', async () => {
+    const { calls } = fakeServer({
+      'GET /books/genres/': () => [200, [{ genre: 'Classics', count: 3 }]],
+      'GET /books/': (_, __, all) => all.at(-1).path.includes('page=2')
+        ? [200, page([book(3, 'Third Book')], null, 3)]
+        : [200, page([book(1, 'First Book'), book(2, 'Second Book')], 'next', 3)],
+    })
+    const user = userEvent.setup()
+    renderAt('/')
+    expect(await screen.findByRole('link', { name: 'First Book' })).toBeInTheDocument()
+    expect(screen.getByText('3 books to explore')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: /show more books/i }))
+    expect(await screen.findByRole('link', { name: 'Third Book' })).toBeInTheDocument()
+    expect(calls.filter(call => call.key === 'GET /books/').at(-1).path).toContain('page=2')
+  })
+
+  it('sends the search text to the server', async () => {
+    const { calls } = fakeServer({
+      'GET /books/genres/': () => [200, []],
+      'GET /books/': (_, __, all) => all.at(-1).path.includes('search=orwell') ? [200, page([book(9, '1984')])] : [200, page([book(1, 'First Book')])],
+    })
+    const user = userEvent.setup()
+    renderAt('/')
+    await screen.findByRole('link', { name: 'First Book' })
+    await user.type(screen.getByLabelText('Search the collection'), 'orwell')
+    expect(await screen.findByRole('link', { name: '1984' })).toBeInTheDocument()
+    expect(calls.some(call => call.path.includes('search=orwell'))).toBe(true)
+  })
+
+  it('asks signed-out visitors to sign in before saving', async () => {
+    fakeServer({ 'GET /books/genres/': () => [200, []], 'GET /books/': () => [200, page([book(1, 'First Book')])] })
+    renderAt('/')
+    expect(await screen.findByRole('link', { name: /sign in to save/i })).toBeInTheDocument()
+  })
+})
+
+describe('reading list', () => {
+  it('saves a book and changes its status', async () => {
+    signIn()
+    const shelf = []
+    const { calls } = fakeServer({
+      'GET /me/': () => [200, ALICE],
+      'GET /books/genres/': () => [200, []],
+      'GET /books/': () => [200, page([book(1, 'First Book')])],
+      'GET /reading-list/': () => [200, shelf],
+      'POST /reading-list/': body => { const item = { id: 5, book: body.book, book_detail: book(1, 'First Book'), status: 'want_to_read' }; shelf.push(item); return [201, item] },
+      'PATCH /reading-list/1/': body => [200, { ...shelf[0], status: body.status }],
+    })
+    const user = userEvent.setup()
+    renderAt('/')
+    await user.click(await screen.findByRole('button', { name: 'Save First Book to shelf' }))
+    expect(await screen.findByRole('button', { name: 'Remove First Book from shelf' })).toHaveTextContent('Want to read')
+    expect(calls.find(call => call.key === 'POST /reading-list/').body).toEqual({ book: 1 })
+
+    await user.click(screen.getByRole('link', { name: 'My shelf' }))
+    await user.selectOptions(await screen.findByLabelText('Reading status'), 'finished')
+    expect(await screen.findByText(/marked as “Finished”/)).toBeInTheDocument()
+    expect(calls.find(call => call.key === 'PATCH /reading-list/1/').body).toEqual({ status: 'finished' })
+  })
+})
+
+describe('book detail and reviews', () => {
+  it('shows other readers’ reviews and publishes my review', async () => {
+    signIn()
+    const { calls } = fakeServer({
+      'GET /me/': () => [200, ALICE],
+      'GET /reading-list/': () => [200, []],
+      'GET /books/7/': () => [200, book(7, 'Middlemarch', { review_count: 1, avg_rating: 4 })],
+      'GET /books/7/reviews/': () => [200, [{ id: 1, book: 7, user: { id: 2, username: 'bob' }, rating: 4, text: 'Rich and slow.', created_at: '2026-11-20T10:00:00Z' }]],
+      'POST /books/7/reviews/': body => [201, { id: 2, book: 7, user: { id: 1, username: 'alice' }, created_at: '2026-11-26T10:00:00Z', ...body }],
+      'GET /clubs/': () => [200, page([])],
+    })
+    const user = userEvent.setup()
+    renderAt('/books/7')
+    expect(await screen.findByText('Rich and slow.')).toBeInTheDocument()
+    await user.click(screen.getByRole('radio', { name: /5 stars/ }))
+    await user.type(screen.getByLabelText('Your review'), 'A whole town on the page.')
+    await user.click(screen.getByRole('button', { name: 'Publish review' }))
+    expect(await screen.findByText('Thank you, your review is published.')).toBeInTheDocument()
+    expect(calls.find(call => call.key === 'POST /books/7/reviews/').body).toEqual({ rating: 5, text: 'A whole town on the page.' })
+    expect(screen.getByRole('button', { name: 'Edit' })).toBeInTheDocument()
+  })
+
+  it('recommends a book to a reader and shows field errors', async () => {
+    signIn()
+    fakeServer({
+      'GET /me/': () => [200, ALICE],
+      'GET /reading-list/': () => [200, []],
+      'GET /books/7/': () => [200, book(7, 'Middlemarch')],
+      'GET /books/7/reviews/': () => [200, []],
+      'GET /clubs/': () => [200, page([])],
+      'POST /recommendations/': body => body.to_username === 'ghost'
+        ? [400, { to_username: ['No reader with this username.'] }]
+        : [201, { id: 1, to_user: { id: 2, username: body.to_username }, club_detail: null }],
+    })
+    const user = userEvent.setup()
+    renderAt('/books/7')
+    const username = await screen.findByLabelText('Reader’s username')
+    await user.type(username, 'ghost')
+    await user.click(screen.getByRole('button', { name: 'Send recommendation' }))
+    expect(await screen.findByText('No reader with this username.', { selector: '.field-error' })).toBeInTheDocument()
+    await user.clear(username)
+    await user.type(username, 'bob')
+    await user.click(screen.getByRole('button', { name: 'Send recommendation' }))
+    expect(await screen.findByText('Recommendation sent to bob.')).toBeInTheDocument()
+  })
+})
+
+describe('clubs and discussions', () => {
+  const club = (extra = {}) => ({ id: 3, name: 'Classics Circle', description: 'Old books.', creator: { id: 9, username: 'amna' }, current_book: null, current_book_detail: null, member_count: 1, is_member: false, created_at: '2026-11-01T10:00:00Z', ...extra })
+  const discussion = { id: 11, club: 3, author: { id: 9, username: 'amna' }, title: '', content: 'Who changed your mind?', comment_count: 1, created_at: '2026-11-02T10:00:00Z', updated_at: '2026-11-02T10:00:00Z' }
+
+  it('lets visitors read but only members post; joining unlocks the form', async () => {
+    signIn()
+    let member = false
+    const { calls } = fakeServer({
+      'GET /me/': () => [200, ALICE],
+      'GET /reading-list/': () => [200, []],
+      'GET /clubs/3/': () => [200, club({ is_member: member, member_count: member ? 2 : 1 })],
+      'GET /clubs/3/members/': () => [200, [{ user: { id: 9, username: 'amna' }, role: 'admin', joined_at: '' }]],
+      'GET /clubs/3/discussions/': () => [200, page([discussion])],
+      'GET /discussions/11/comments/': () => [200, [{ id: 21, discussion: 11, author: { id: 9, username: 'amna' }, content: 'Darcy, of course.', created_at: '2026-11-02T11:00:00Z', updated_at: '2026-11-02T11:00:00Z' }]],
+      'POST /clubs/3/join/': () => { member = true; return [201, { detail: 'You joined the club.' }] },
+      'POST /clubs/3/discussions/': body => [201, { ...discussion, id: 12, author: { id: 1, username: 'alice' }, content: body.content, comment_count: 0 }],
+    })
+    const user = userEvent.setup()
+    renderAt('/clubs/3')
+    expect(await screen.findByText('Who changed your mind?')).toBeInTheDocument()
+    expect(screen.queryByLabelText('Start a discussion')).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: /1 reply/ }))
+    expect(await screen.findByText('Darcy, of course.')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Join this circle' }))
+    const box = await screen.findByLabelText('Start a discussion')
+    await user.type(box, 'Starting chapter two tonight.')
+    await user.click(screen.getByRole('button', { name: 'Publish discussion' }))
+    const article = (await screen.findByText('Starting chapter two tonight.')).closest('article')
+    expect(within(article).getByRole('button', { name: 'Edit' })).toBeInTheDocument()
+    expect(calls.some(call => call.key === 'POST /clubs/3/join/')).toBe(true)
+  })
+
+  it('lists clubs from the API', async () => {
+    fakeServer({ 'GET /clubs/': () => [200, page([club()])] })
+    renderAt('/clubs')
+    expect(await screen.findByRole('link', { name: 'Classics Circle' })).toBeInTheDocument()
+    expect(screen.getByText('1 reading circle to discover')).toBeInTheDocument()
+  })
+})

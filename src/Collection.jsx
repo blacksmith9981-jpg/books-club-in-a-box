@@ -1,29 +1,83 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { books, filterBooks } from './books'
+import { api } from './api'
 import BookCover from './BookCover'
 import { ShelfButton, ShelfNotice } from './Shelf'
+import { LoadError, Loading, RatingSummary, useApi, useDebounced } from './ui'
+
+const PAGE_SIZE = 24
+const SORTS = [['title', 'Title A–Z'], ['author', 'Author A–Z'], ['newest', 'Newest first'], ['oldest', 'Oldest first'], ['rating', 'Highest rated']]
 
 export default function Collection() {
   const [query, setQuery] = useState('')
-  const [genre, setGenre] = useState('All books')
-  const results = filterBooks(query, genre)
+  const [genre, setGenre] = useState('')
+  const [ordering, setOrdering] = useState('title')
+  const search = useDebounced(query.trim(), 300)
+  const genres = useApi('/books/genres/', { auth: false })
+
+  const [books, setBooks] = useState([])
+  const [count, setCount] = useState(0)
+  const [nextPage, setNextPage] = useState(null)
+  const [status, setStatus] = useState({ loading: true, error: null, more: false })
+  const [version, setVersion] = useState(0)
+
+  const params = page => new URLSearchParams({ page, page_size: PAGE_SIZE, ordering, ...(search && { search }), ...(genre && { genre }) })
+
+  useEffect(() => {
+    let active = true
+    setStatus({ loading: true, error: null, more: false })
+    api.get(`/books/?${params(1)}`, { auth: false })
+      .then(data => {
+        if (!active) return
+        setBooks(data.results); setCount(data.count); setNextPage(data.next ? 2 : null)
+        setStatus({ loading: false, error: null, more: false })
+      })
+      .catch(error => { if (active) setStatus({ loading: false, error, more: false }) })
+    return () => { active = false }
+    // params() only depends on the values below.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [search, genre, ordering, version])
+
+  async function loadMore() {
+    setStatus(current => ({ ...current, more: true, error: null }))
+    try {
+      const data = await api.get(`/books/?${params(nextPage)}`, { auth: false })
+      setBooks(current => [...current, ...data.results])
+      setNextPage(data.next ? nextPage + 1 : null)
+      setStatus({ loading: false, error: null, more: false })
+    } catch (error) {
+      setStatus({ loading: false, error, more: false })
+    }
+  }
+
+  function reset() { setQuery(''); setGenre(''); setOrdering('title') }
+
   return <section className="collection" id="collection" aria-labelledby="collection-title">
-    <p className="eyebrow">The reading room · Sample collection</p>
+    <p className="eyebrow">The reading room · The full collection</p>
     <h2 id="collection-title">Your next chapter.</h2>
     <div className="collection-controls">
       <label>Search the collection<input type="search" placeholder="Book title or author" value={query} onChange={event => setQuery(event.target.value)} /></label>
-      <label>Genre<select value={genre} onChange={event => setGenre(event.target.value)}>{['All books', ...new Set(books.map(book => book.genre))].map(value => <option key={value}>{value}</option>)}</select></label>
+      <label>Genre<select value={genre} onChange={event => setGenre(event.target.value)}>
+        <option value="">All books</option>
+        {(genres.data || []).map(row => <option key={row.genre} value={row.genre}>{row.genre} ({row.count})</option>)}
+      </select></label>
+      <label>Sort by<select value={ordering} onChange={event => setOrdering(event.target.value)}>
+        {SORTS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+      </select></label>
     </div>
-    <p className="result-count" role="status">{results.length} {results.length === 1 ? 'book' : 'books'} to explore</p>
+    <p className="result-count" role="status">{status.loading ? 'Searching the shelves…' : `${count} ${count === 1 ? 'book' : 'books'} to explore`}</p>
     <ShelfNotice />
-    <div className="book-grid">{results.map(book => <article className="book-card" key={book.id}>
+    {status.error && <LoadError error={status.error} onRetry={() => setVersion(value => value + 1)} />}
+    {status.loading && !books.length && <Loading label="Gathering the collection…" />}
+    <div className="book-grid" aria-busy={status.loading}>{books.map(book => <article className="book-card" key={book.id}>
       <BookCover book={book} />
-      <p className="book-genre">{book.genre}</p><h3>{book.title}</h3><p className="book-author">by {book.author}</p>
-      <details><summary>About this book</summary><p>{book.description}</p></details>
+      <p className="book-genre">{book.genre}</p><h3><Link to={`/books/${book.id}`}>{book.title}</Link></h3><p className="book-author">by {book.author}</p>
+      <p className="book-rating"><RatingSummary book={book} /></p>
+      <details><summary>About this book</summary><p>{book.description || 'No description yet.'}</p></details>
       <ShelfButton book={book} />
       <Link className="review-link" to={`/books/${book.id}`}>Read & write a review →</Link>
     </article>)}</div>
-    {!results.length && <div className="empty-results"><h3>No books found.</h3><p>Try another title, author, or genre.</p><button className="button button-primary" onClick={() => { setQuery(''); setGenre('All books') }}>Reset filters</button></div>}
+    {nextPage && !status.loading && <div className="load-more"><button type="button" className="button button-primary" onClick={loadMore} disabled={status.more}>{status.more ? 'Loading…' : `Show more books (${books.length} of ${count})`}</button></div>}
+    {!status.loading && !status.error && !books.length && <div className="empty-results"><h3>No books found.</h3><p>Try another title, author, or genre.</p><button className="button button-primary" onClick={reset}>Reset filters</button></div>}
   </section>
 }

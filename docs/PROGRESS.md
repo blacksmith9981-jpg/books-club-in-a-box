@@ -1,9 +1,10 @@
 # Progress
 
 ## Current phase
-Integration with the Django backend — Phase 3 (accounts) complete; Phase 4 (connect every page) next.
+Integration with the Django backend — Phases 3–4 complete; Phase 5 (Google Books search UI) next.
 
 ## Completed
+- 2026-11-26 Phase 4: every page uses the real API. Catalog (129 books, server search, genre counts, sort, "Show more"), book detail with all readers' reviews (write/edit/delete own), shelf with statuses and filter tabs, clubs list/search/"My circles", club page with members, join/leave, member-only posting, replies, edit/delete own posts and replies, "Recommended to this circle", create club with catalog book search, recommendations to a reader or club with Received/Sent tabs. Failed sign-in offers "Create an account with this email". Demo-only localStorage data (books.js, customClubs.js, books-club-* keys) removed.
 - 2026-11-25 Phase 3: `src/api.js` API client (token attach, single shared refresh, readable errors), `AuthContext` (session restore, `RequireAuth`), real register/login/logout forms with server field errors, header shows username + Sign out, profile page saved to the server. Exact package versions pinned; Vitest + Testing Library and ESLint added (`npm test`, `npm run lint`).
 - Expanded backend API contract with payloads, access rules, validation, errors, pagination and acceptance checks; documented relational data model and transaction boundaries. These are design targets, not running backend features.
 - Added create-club form with required name/description, book selection, browser persistence, routed details and automatic creator membership.
@@ -28,10 +29,11 @@ Integration with the Django backend — Phase 3 (accounts) complete; Phase 4 (co
 - None.
 
 ## Next task
-- Phase 4: replace the remaining demo data (books, clubs, discussions, reviews, recommendations, shelf) with API calls.
+- Phase 5: Google Books search/import in the collection (needs a free API key), then Phase 6 testing.
 - Finish desktop/mobile review of account, profile and recommendation pages, then prepare the detailed backend contract and database schema. Real authentication remains unimplemented.
 
 ## Verification
+- 2026-11-26 Phase 4: `npm test` 23/23, lint clean, build OK; backend 63/63. Browser check against the real API with demo content: catalog shows 129 books, Fantasy filter = 11, "austen" = 3, Show more 24→48, zero failed covers; unregistered sign-in shows the create-account link with the email prefilled; QA account joined The Classics Circle (member count 3→4), posted, replied (2→3 replies), edited (marked "edited") and everything persisted after reload; reviewed Pride and Prejudice (average 4.5→4.3, 3 reviews); recommended to the club (visible in Sent and in the club's "Recommended to this circle"); shelf status change persisted; created a club with Dune via search; no horizontal scroll at 375px on six pages. Found and fixed: tab titles on pages that load data, 4.5 average showing five stars, club recommendations not visible to members. QA account and its content deleted afterwards.
 - 2026-11-25 Phase 3: `npm test` 15/15 pass, `npm run lint` clean, `npm run build` passes. Browser check against the real Django API: registered a QA account (auto sign-in, username in header), edited bio + interest and confirmed after reload, signed out (header returns to Sign in, /profile redirects to /login), wrong password shows "Invalid email or password.", correct login with mixed-case email returns to /profile; 375px mobile header fits without horizontal scroll. Found and fixed: stale tab title after reload on protected pages; sign-out from /profile landed on login. QA account deleted afterwards.
 - 2026-11-12: inspected profile at 1280px and 390px, registration at both sizes, and reader-picks mobile header/layout. Profile controls and actions fit mobile. Fixed joined words in document titles and route scrolling that hid the header. Malformed fragment URL rendered without a crash and main landmark received focus. Remaining: full review/recommendation content visual checks and cross-browser coverage.
 - Prior session browser checks confirmed automatic creator membership (discussion form available immediately), empty-message recommendation saving and reload persistence, and registration preview validation/reset without claiming account creation.

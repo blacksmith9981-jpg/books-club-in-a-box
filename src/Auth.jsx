@@ -15,9 +15,10 @@ export default function Auth({ register = false }) {
   const navigate = useNavigate()
   const location = useLocation()
   const destination = location.state?.from || '/'
-  const [form, setForm] = useState({ username: '', email: '', password: '', confirm: '' })
+  const [form, setForm] = useState({ username: '', email: location.state?.email || '', password: '', confirm: '' })
   const [errors, setErrors] = useState({})
   const [alert, setAlert] = useState('')
+  const [suggestRegister, setSuggestRegister] = useState(false)
   const [busy, setBusy] = useState(false)
 
   if (user) {
@@ -32,6 +33,7 @@ export default function Auth({ register = false }) {
   async function submit(event) {
     event.preventDefault()
     setAlert('')
+    setSuggestRegister(false)
     const problems = {}
     if (register && form.password !== form.confirm) problems.confirm = 'The two passwords do not match.'
     if (Object.keys(problems).length) { setErrors(problems); return }
@@ -44,6 +46,8 @@ export default function Auth({ register = false }) {
       setErrors(error.fields || {})
       const hasFieldErrors = Object.keys(error.fields || {}).some(key => ['username', 'email', 'password'].includes(key))
       setAlert(hasFieldErrors ? 'Please correct the highlighted fields.' : error.message)
+      // Failed sign-in: the account may simply not exist yet, so offer registration (same message either way).
+      setSuggestRegister(!register && error.status === 401)
       setBusy(false)
     }
   }
@@ -54,7 +58,9 @@ export default function Auth({ register = false }) {
       {location.state?.from && <p className="demo-note">Please sign in to continue.</p>}
     </header>
     <form className="discussion-form profile-form" onSubmit={submit} noValidate={false}>
-      {alert && <p className="form-alert" role="alert">{alert}</p>}
+      {alert && <div className="form-alert" role="alert"><p>{alert}</p>
+        {suggestRegister && <p>Don’t have an account yet? <Link className="text-link" to="/register" state={{ ...location.state, email: form.email.trim() }}>Create an account with this email →</Link></p>}
+      </div>}
       {register && <Field id="auth-name" label="Username" required minLength={2} maxLength={40} autoComplete="username" value={form.username} onChange={update('username')} error={errors.username} hint="2–40 characters. Shown to other readers." />}
       <Field id="auth-email" label="Email" type="email" required maxLength={254} autoComplete="email" value={form.email} onChange={update('email')} error={errors.email} />
       <Field id="auth-password" label="Password" type="password" required minLength={register ? 8 : 1} maxLength={128} autoComplete={register ? 'new-password' : 'current-password'} value={form.password} onChange={update('password')} error={errors.password} hint={register ? 'At least 8 characters. Avoid common words or only numbers.' : ''} />

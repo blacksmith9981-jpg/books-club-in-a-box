@@ -37,7 +37,7 @@ function Discover() {
       <Collection />
       <section className="featured" id="how-it-works" aria-labelledby="featured-heading">
         <div><p className="eyebrow">A shared reading life</p><h2 id="featured-heading">Discover. Read.<br />Start a conversation.</h2></div>
-        <p className="section-note">Explore a book that catches your eye, save it to your shelf, or start a reading circle. Try the demo conversations and make space for your next great read.</p>
+        <p className="section-note">Explore a book that catches your eye, save it to your shelf, or start a reading circle. Join the conversations in our clubs and make space for your next great read.</p>
       </section>
     </main>
   )
@@ -79,11 +79,11 @@ export default function App() {
       <Routes>
         <Route path="/" element={<Discover />} />
         <Route path="/clubs" element={<Clubs />} />
-        <Route path="/clubs/new" element={<CreateClub />} />
+        <Route path="/clubs/new" element={<RequireAuth><CreateClub /></RequireAuth>} />
         <Route path="/clubs/:clubId" element={<ClubDetail />} />
-        <Route path="/shelf" element={<Shelf />} />
+        <Route path="/shelf" element={<RequireAuth><Shelf /></RequireAuth>} />
         <Route path="/books/:bookId" element={<BookDetail />} />
-        <Route path="/recommendations" element={<Recommendations />} />
+        <Route path="/recommendations" element={<RequireAuth><Recommendations /></RequireAuth>} />
         <Route path="/profile" element={<RequireAuth><Profile /></RequireAuth>} />
         <Route path="/login" element={<Auth key="login" />} />
         <Route path="/register" element={<Auth key="register" register />} />
