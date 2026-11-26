@@ -27,8 +27,8 @@ The backend already has them, they are tested, and FR-11 (add / view / remove) i
 | 1. Project recovery (frontend source) | **Done** — `src/` restored by owner 2026-11-25; `npm ci` + `npm run build` pass (bundle size matches the earlier build) |
 | 2. Backend corrections | **Done** 2026-11-25 — email login, profile interests/username, password rules, bug fixes E2–E9, pagination, 129-book catalog (14 genres), Google Books search/import, 61 automated tests passing |
 | 3. Frontend groundwork (accounts) | **Done** 2026-11-25 — API client with token renewal, real register/login/logout, profile saved to server, pinned packages, 15 frontend tests + lint |
-| 4. API integration | Not started |
-| 5. Feature completion (Google Books, profile photo, statuses UI) | Not started |
+| 4. API integration | **Done** 2026-11-26 — every page uses the API; recipient picker and reading statuses brought forward from Phase 5; `seed_demo` demo content; 23 frontend + 63 backend tests |
+| 5. Feature completion (Google Books search UI) | Not started — needs the owner's free Google Books API key |
 | 6. Testing | Not started |
 | 7. Finalization | Not started |
 

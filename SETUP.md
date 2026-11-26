@@ -11,6 +11,11 @@ Django + Django REST Framework + Simple JWT. Database: SQLite (`db.sqlite3`).
     python manage.py seed_books
     python manage.py createsuperuser
 
+Optional demo community (6 clubs, discussions, reviews by demo readers who cannot sign in):
+
+    python manage.py seed_demo
+    python manage.py seed_demo --remove    # deletes all demo readers and their content
+
 `seed_books` loads 129 books in 14 genres from `books/data/catalog.json`
 (covers from Open Library). It is safe to run again; it never duplicates books.
 
@@ -25,7 +30,7 @@ API: http://127.0.0.1:8000/api/books/   Admin panel: http://127.0.0.1:8000/admin
 
     python manage.py test
 
-Expected: `Ran 61 tests ... OK`.
+Expected: `Ran 63 tests ... OK`.
 
 ## Configuration (environment variables, optional for local work)
 
