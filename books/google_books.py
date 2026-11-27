@@ -98,3 +98,49 @@ def get_volume(volume_id):
     if not VOLUME_ID_RE.match(volume_id or ""):
         raise ValueError("Invalid Google volume id.")
     return normalize(_get(f"{API_URL}/{urllib.parse.quote(volume_id)}"))
+
+
+# --- Reading previews (Google's embedded viewer) -------------------------------------------
+
+VIEW_RANK = {"ALL_PAGES": 2, "PARTIAL": 1}
+
+
+def _preview_of(volume):
+    access = volume.get("accessInfo", {})
+    rank = VIEW_RANK.get(access.get("viewability"), 0) if access.get("embeddable") else 0
+    return rank, {
+        "available": rank > 0,
+        "full_view": rank == 2,
+        "volume_id": volume.get("id", ""),
+    }
+
+
+def _same_title(volume, title):
+    found = (volume.get("volumeInfo", {}).get("title") or "").casefold()
+    wanted = title.casefold()
+    return found.startswith(wanted) or wanted.startswith(found)
+
+
+def find_preview(title, author, isbn="", volume_id=""):
+    """
+    Best readable edition for a book: {"available", "full_view", "volume_id"}.
+    Tries the known Google volume, then the ISBN, then title + author, and prefers
+    full view (public-domain books) over a partial preview.
+    """
+    candidates = []
+    if volume_id and VOLUME_ID_RE.match(volume_id):
+        candidates.append(_get(f"{API_URL}/{urllib.parse.quote(volume_id)}"))
+    surname = (author.split(",")[0].split() or [""])[-1]
+    by_title = f'intitle:"{title}" inauthor:{surname}'
+    # (query, only full-view books?) - a full-view search finds public-domain editions first.
+    queries = ([(f"isbn:{isbn}", False)] if isbn else []) + [(by_title, True), (by_title, False)]
+    for query, full_only in queries:
+        params = {"q": query, "printType": "books", "maxResults": 10}
+        if full_only:
+            params["filter"] = "full"
+        items = _get(f"{API_URL}?{urllib.parse.urlencode(params)}").get("items", [])
+        candidates += [item for item in items if query.startswith("isbn:") or _same_title(item, title)]
+        if any(_preview_of(item)[0] == 2 for item in candidates):
+            break
+    best = max((_preview_of(item) for item in candidates), key=lambda pair: pair[0], default=(0, None))
+    return best[1] if best[0] else {"available": False, "full_view": False, "volume_id": ""}

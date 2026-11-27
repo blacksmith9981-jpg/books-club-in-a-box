@@ -1,3 +1,4 @@
+from django.core.cache import cache
 from django.db import IntegrityError
 from django.db.models import Avg, Count, Q
 from rest_framework import generics, permissions, status
@@ -135,3 +136,25 @@ class ImportBookView(APIView):
             book = Book.objects.get(google_volume_id=volume_id)
             return Response(BookSerializer(books_with_stats().get(pk=book.pk)).data)
         return Response(BookSerializer(books_with_stats().get(pk=book.pk)).data, status=status.HTTP_201_CREATED)
+
+
+class BookPreviewView(APIView):
+    """
+    GET /api/books/<id>/preview/ -> {"available", "full_view", "volume_id"}
+    Finds a Google Books edition that can be read in the embedded viewer
+    (the whole book for public-domain titles, sample pages for others). Cached for a day.
+    """
+    permission_classes = [permissions.AllowAny]
+
+    def get(self, request, pk):
+        book = generics.get_object_or_404(Book, pk=pk)
+        key = f"book-preview:{book.pk}"
+        result = cache.get(key)
+        if result is None:
+            try:
+                result = google_books.find_preview(book.title, book.author, book.isbn, book.google_volume_id or "")
+            except google_books.GoogleBooksError:
+                return Response({"detail": "Previews are unavailable right now. Please try again later."},
+                                status=status.HTTP_503_SERVICE_UNAVAILABLE)
+            cache.set(key, result, 60 * 60 * 24)
+        return Response(result)
