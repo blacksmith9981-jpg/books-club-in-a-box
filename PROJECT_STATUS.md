@@ -29,6 +29,7 @@ The backend already has them, they are tested, and FR-11 (add / view / remove) i
 | 3. Frontend groundwork (accounts) | **Done** 2026-11-25 — API client with token renewal, real register/login/logout, profile saved to server, pinned packages, 15 frontend tests + lint |
 | 4. API integration | **Done** 2026-11-26 — every page uses the API; recipient picker and reading statuses brought forward from Phase 5; `seed_demo` demo content; 23 frontend + 63 backend tests |
 | 5. Feature completion (Google Books search UI) | **Done** 2026-11-27 — search + "Add to the collection" in the frontend; import de-duplicates by volume, ISBN or title + author; clean descriptions and genres; English editions; 25 frontend + 67 backend tests |
+| Redesign (owner request) | **Done** 2026-11-27 — likes, public reader profiles, reading previews on the backend; full visual redesign on the frontend; 77 backend + 27 frontend tests |
 | 6. Testing | Not started |
 | 7. Finalization | Not started |
 
@@ -45,3 +46,8 @@ The backend already has them, they are tested, and FR-11 (add / view / remove) i
 - Import returns the existing book (HTTP 200) instead of creating a duplicate when the same Google volume, the same ISBN, or the same title + author (case-insensitive, any edition) is already in the catalog. Search results mark those books with `local_id`.
 - Google descriptions arrive as HTML; they are stored as plain text with paragraph breaks. Categories such as "Fiction / Romance / General" are stored as "Fiction". Searches send `langRestrict=en`.
 - If another local server (e.g. Laragon/Laravel) also listens on port 8000, requests reach it instead of Django. Stop it or use another port (see SETUP.md).
+
+## Redesign notes (2026-11-27)
+- Likes: `DiscussionLike` / `CommentLike` (one per reader, members only). Discussions return like_count, liked, last_activity; replies return like_count, liked.
+- `/api/readers/<username>/` public profile: bio, interests, stats, currently reading, circles, recent reviews. Never includes the email. The profile page tells readers what is visible.
+- `/api/books/<id>/preview/` finds a Google Books edition that can be read in the embedded viewer, preferring full view (public-domain). Cached for a day in memory. Google has no free full scan of some classics (e.g. Frankenstein, Dracula); those show sample pages.

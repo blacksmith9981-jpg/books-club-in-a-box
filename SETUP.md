@@ -30,7 +30,7 @@ API: http://127.0.0.1:8000/api/books/   Admin panel: http://127.0.0.1:8000/admin
 
     python manage.py test
 
-Expected: `Ran 67 tests ... OK`.
+Expected: `Ran 77 tests ... OK`.
 
 ## Configuration (environment variables, optional for local work)
 
@@ -97,6 +97,10 @@ and accept `?page=` and `?page_size=` (default 24, max 100).
 | Discussion detail / edit / delete | GET / PATCH / DELETE | /api/discussions/<id>/ | Edit: author |
 | Comments / add comment | GET / POST | /api/discussions/<id>/comments/ `{content}` | Read: anyone. Post: member |
 | Comment edit / delete | PATCH / DELETE | /api/comments/<id>/ | Author |
+| Like / unlike a discussion | POST / DELETE | /api/discussions/<id>/like/ -> `{liked, like_count}` | Member |
+| Like / unlike a reply | POST / DELETE | /api/comments/<id>/like/ | Member |
+| Public reader profile | GET | /api/readers/<username>/ (no email) | No |
+| Readable Google edition | GET | /api/books/<id>/preview/ -> `{available, full_view, volume_id}` | No |
 | Reviews / add review | GET / POST | /api/books/<id>/reviews/ `{rating 1-5, text?}` | Post: yes (one per book) |
 | Review edit / delete | PATCH / DELETE | /api/reviews/<id>/ | Owner |
 | Recommend | POST | /api/recommendations/ `{book, to_username? , club?, message?}` | Yes |

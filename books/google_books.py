@@ -130,17 +130,24 @@ def find_preview(title, author, isbn="", volume_id=""):
     candidates = []
     if volume_id and VOLUME_ID_RE.match(volume_id):
         candidates.append(_get(f"{API_URL}/{urllib.parse.quote(volume_id)}"))
-    surname = (author.split(",")[0].split() or [""])[-1]
-    by_title = f'intitle:"{title}" inauthor:{surname}'
-    # (query, only full-view books?) - a full-view search finds public-domain editions first.
-    queries = ([(f"isbn:{isbn}", False)] if isbn else []) + [(by_title, True), (by_title, False)]
-    for query, full_only in queries:
-        params = {"q": query, "printType": "books", "maxResults": 10}
-        if full_only:
-            params["filter"] = "full"
-        items = _get(f"{API_URL}?{urllib.parse.urlencode(params)}").get("items", [])
+    first_author = author.split(",")[0].strip()
+    surname = (first_author.split() or [""])[-1]
+    queries = ([f"isbn:{isbn}"] if isbn else []) + [
+        f'intitle:"{title}" inauthor:"{first_author}"',
+        f'intitle:"{title}" inauthor:{surname}',
+    ]
+    failure = None
+    for query in queries:
+        params = {"q": query, "printType": "books", "maxResults": 20}
+        try:
+            items = _get(f"{API_URL}?{urllib.parse.urlencode(params)}").get("items", [])
+        except GoogleBooksError as exc:  # one busy moment should not lose editions already found
+            failure = exc
+            continue
         candidates += [item for item in items if query.startswith("isbn:") or _same_title(item, title)]
         if any(_preview_of(item)[0] == 2 for item in candidates):
             break
+    if failure and not candidates:
+        raise failure
     best = max((_preview_of(item) for item in candidates), key=lambda pair: pair[0], default=(0, None))
     return best[1] if best[0] else {"available": False, "full_view": False, "volume_id": ""}
