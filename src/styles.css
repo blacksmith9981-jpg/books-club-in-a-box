@@ -160,3 +160,9 @@ footer { margin-top: auto; border-top: 1px solid #d7cdbd; display: flex; justify
 .book-choices label.selected { background: #fbf5e8; outline: 1px solid #b88b3b; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 @media (max-width: 640px) { .collection-controls { flex-wrap: wrap; } .comment-thread { margin-left: 0; } }
+
+/* Phase 5: Google Books search below the collection */
+.google-search { margin-top: 4rem; padding-top: 2.5rem; border-top: 1px solid #d7cdbd; }
+.google-search > h3 { margin: .2rem 0 .4rem; }
+.google-search .book-grid { margin-top: 2rem; }
+.book-description { white-space: pre-line; }

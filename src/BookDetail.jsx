@@ -92,7 +92,7 @@ export default function BookDetail() {
   const data = book.data
   return <main className="clubs-page"><Link className="text-link" to="/#collection">← Back to collection</Link>
     <header className="clubs-intro"><p className="eyebrow">{data.genre}{data.published_year != null && ` · ${formatYear(data.published_year)}`}</p><h1>{data.title}</h1><p className="lede">by {data.author}</p><p className="book-rating"><RatingSummary book={data} /></p></header>
-    <section className="club-detail-grid"><BookCover key={data.id} book={data} /><div className="club-copy"><p className="eyebrow">Between the covers</p><p>{data.description || 'No description yet.'}</p><ShelfButton book={data} /><ShelfNotice /></div></section>
+    <section className="club-detail-grid"><BookCover key={data.id} book={data} /><div className="club-copy"><p className="eyebrow">Between the covers</p><p className="book-description">{data.description || 'No description yet.'}</p><ShelfButton book={data} /><ShelfNotice /></div></section>
     <Reviews key={data.id} book={data} onChanged={book.reload} />
     <RecommendForm key={data.id + '-recommend'} book={data} />
   </main>

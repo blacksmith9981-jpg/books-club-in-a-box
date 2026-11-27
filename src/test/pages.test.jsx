@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { render, screen, within } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import App from '../App'
@@ -47,6 +47,58 @@ describe('book catalog', () => {
     fakeServer({ 'GET /books/genres/': () => [200, []], 'GET /books/': () => [200, page([book(1, 'First Book')])] })
     renderAt('/')
     expect(await screen.findByRole('link', { name: /sign in to save/i })).toBeInTheDocument()
+  })
+})
+
+describe('Google Books search', () => {
+  const dune = { google_volume_id: 'vol1', title: 'Dune Messiah', author: 'Frank Herbert', genre: 'Fiction', description: '', cover_url: '', published_year: 1969, isbn: '', local_id: null }
+  const catalog = { 'GET /books/genres/': () => [200, []], 'GET /books/': () => [200, page([])] }
+
+  it('searches Google for the typed text and imports a result', async () => {
+    signIn()
+    const { calls } = fakeServer({
+      ...catalog,
+      'GET /me/': () => [200, ALICE],
+      'GET /reading-list/': () => [200, []],
+      'GET /books/external-search/': () => [200, [dune]],
+      'POST /books/import/': () => [201, book(42, 'Dune Messiah')],
+      // After an import the collection reloads; answer slowly, like a real server.
+      'GET /books/': (_, __, all) => all.some(call => call.key === 'POST /books/import/')
+        ? new Promise(resolve => setTimeout(() => resolve([200, page([book(42, 'Dune Messiah')])]), 150))
+        : [200, page([])],
+    })
+    const user = userEvent.setup()
+    renderAt('/')
+    await user.type(await screen.findByLabelText('Search the collection'), 'dune')
+    await user.click(await screen.findByRole('button', { name: 'Search Google Books for “dune”' }))
+    expect(await screen.findByText('1 result from Google Books')).toBeInTheDocument()
+    expect(calls.find(call => call.key === 'GET /books/external-search/').path).toContain('q=dune')
+    const catalogLoads = calls.filter(call => call.key === 'GET /books/').length
+    await user.click(screen.getByRole('button', { name: 'Add Dune Messiah to the collection' }))
+    expect(await screen.findByRole('link', { name: /open dune messiah/i })).toHaveAttribute('href', '/books/42')
+    expect(calls.find(call => call.key === 'POST /books/import/').body).toEqual({ google_volume_id: 'vol1' })
+    // The collection reloads to include the new book; the Google results must stay on screen.
+    await waitFor(() => expect(calls.filter(call => call.key === 'GET /books/').length).toBeGreaterThan(catalogLoads))
+    expect(await screen.findByText('1 result from Google Books')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /open dune messiah/i })).toBeInTheDocument()
+  })
+
+  it('asks visitors to sign in before importing and shows the unavailable message', async () => {
+    let available = true
+    fakeServer({
+      ...catalog,
+      'GET /books/external-search/': () => available ? [200, [dune]] : [503, { detail: 'Google Books is unavailable right now.' }],
+    })
+    const user = userEvent.setup()
+    renderAt('/')
+    await user.type(await screen.findByLabelText('Search the collection'), 'dune')
+    await user.click(await screen.findByRole('button', { name: /search google books/i }))
+    expect(await screen.findByRole('link', { name: '+ Sign in to add' })).toBeInTheDocument()
+
+    available = false
+    await user.type(screen.getByLabelText('Search the collection'), 's')
+    await user.click(await screen.findByRole('button', { name: 'Search Google Books for “dunes”' }))
+    expect(await screen.findByText('Google Books is unavailable right now.')).toBeInTheDocument()
   })
 })
 

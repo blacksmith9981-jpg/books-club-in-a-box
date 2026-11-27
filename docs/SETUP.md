@@ -46,6 +46,11 @@ VITE_API_URL=http://127.0.0.1:8000/api
 ```
 
 Never put secrets in frontend variables: everything starting with `VITE_` is visible in the browser.
+The Google Books API key is therefore set on the **backend** only (`GOOGLE_BOOKS_API_KEY`, see the backend SETUP.md).
+
+**Port 8000 already in use?** Another local server (for example Laragon/Laravel) on port 8000 will answer
+instead of Django and pages show "could not be found" errors. Stop that server, or run Django on another
+port (`python manage.py runserver 8001`) and set `VITE_API_URL=http://127.0.0.1:8001/api` in `.env.local`.
 
 ## Deployment
 

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api } from './api'
 import BookCover from './BookCover'
+import GoogleSearch from './GoogleSearch'
 import { ShelfButton, ShelfNotice } from './Shelf'
 import { LoadError, Loading, RatingSummary, useApi, useDebounced } from './ui'
 
@@ -79,5 +80,6 @@ export default function Collection() {
     </article>)}</div>
     {nextPage && !status.loading && <div className="load-more"><button type="button" className="button button-primary" onClick={loadMore} disabled={status.more}>{status.more ? 'Loading…' : `Show more books (${books.length} of ${count})`}</button></div>}
     {!status.loading && !status.error && !books.length && <div className="empty-results"><h3>No books found.</h3><p>Try another title, author, or genre.</p><button className="button button-primary" onClick={reset}>Reset filters</button></div>}
+    {search && <GoogleSearch key={search} query={search} onImported={() => { setVersion(value => value + 1); genres.reload() }} />}
   </section>
 }

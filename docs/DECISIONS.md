@@ -1,5 +1,8 @@
 # Decisions
 
+## 2026-11-27 — Google Books search (Phase 5)
+Google Books is a second search, offered below the collection only after a reader types a search, so the curated catalog stays the main view and Google is called only on request. Results are not saved until a signed-in reader clicks "Add to the collection"; the server saves the book once and returns the existing book instead when the same Google volume, ISBN, or title + author (any edition) is already present. The API key lives only in the backend's GOOGLE_BOOKS_API_KEY environment variable, never in frontend files. Google descriptions are converted to plain text, long category paths are shortened to their first part, and searches ask for English editions (Google's own language labels are occasionally wrong).
+
 ## 2026-11-26 — Connected pages (Phase 4)
 Lists use server pagination with a "Show more" button (24 books / 12 clubs per page) instead of numbered pages. Saving books, writing reviews, recommending, creating clubs and posting require sign-in; visitors can browse books, clubs and discussions. Failed sign-in keeps one generic message and adds a "Create an account with this email" link (owner chose option A). Recommendations need a recipient (a reader's username or one of your clubs), as the backend requires; club recommendations are shown to that club's members. Reading statuses (Want to read / Currently reading / Finished) are kept. Average ratings show whole stars rounded down with the exact number beside them. Demo community content comes from the backend `seed_demo` command (demo readers cannot sign in), not from browser storage.
 

@@ -1,6 +1,6 @@
 import { vi } from 'vitest'
 
-/** Minimal fetch replacement: routes = { 'POST /auth/login/': (body, headers) => [status, json] } */
+/** Minimal fetch replacement: routes = { 'POST /auth/login/': (body, headers) => [status, json] } (a handler may also return a Promise, to simulate a slow server). */
 export function fakeServer(routes) {
   const calls = []
   const fetchMock = vi.fn(async (url, options = {}) => {
@@ -10,7 +10,7 @@ export function fakeServer(routes) {
     calls.push({ key, path, body, headers: options.headers || {} })
     const handler = routes[key]
     if (!handler) return new Response(JSON.stringify({ detail: 'Not found.' }), { status: 404 })
-    const [status, json] = handler(body, options.headers || {}, calls)
+    const [status, json] = await handler(body, options.headers || {}, calls)
     return new Response(json === undefined ? '' : JSON.stringify(json), { status })
   })
   vi.stubGlobal('fetch', fetchMock)
