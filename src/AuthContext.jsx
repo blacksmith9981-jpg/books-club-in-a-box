@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import { Navigate, useLocation } from 'react-router-dom'
+import { useIsPresent } from 'motion/react'
 import { authApi, LOGOUT_EVENT, tokens } from './api'
 
 const AuthContext = createContext(null)
@@ -55,7 +56,9 @@ export function useAuth() {
 export function RequireAuth({ children }) {
   const { user, checking } = useAuth()
   const location = useLocation()
-  if (checking) return <main className="page-placeholder"><p className="eyebrow">One moment</p><h1>Opening your account…</h1></main>
-  if (!user) return <Navigate to="/login" replace state={{ from: location.pathname + location.search }} />
+  // A page that is animating out must not redirect again (that would loop during the page turn).
+  const present = useIsPresent()
+  if (checking) return <main className="page page-narrow"><p className="eyebrow">One moment</p><h1>Opening your account…</h1></main>
+  if (!user) return present ? <Navigate to="/login" replace state={{ from: location.pathname + location.search }} /> : null
   return children
 }

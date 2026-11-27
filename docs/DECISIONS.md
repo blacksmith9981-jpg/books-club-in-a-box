@@ -1,5 +1,8 @@
 # Decisions
 
+## 2026-11-27 — Redesign: old library, modern motion
+Owner asked to keep the colours and the vintage feel but make the site engaging and modern ("cinematic" motion, living covers, smooth page flow, book typography). Fonts are bundled npm packages (no Google Fonts requests). All motion uses the already-installed Motion library through `src/motion.jsx` so timings are consistent; every effect has a reduced-motion fallback, and tilt/parallax are off on touch screens. Covers keep object-fit: contain (never cropped). The opening scene plays fully once per browser session. Discussions moved to card + thread-page layout; replies live on the thread page. Likes (members only), public reader profiles (no email) and Google's embedded reader were added with backend support. A page that is animating out never redirects (prevents a loop with protected routes).
+
 ## 2026-11-27 — Google Books search (Phase 5)
 Google Books is a second search, offered below the collection only after a reader types a search, so the curated catalog stays the main view and Google is called only on request. Results are not saved until a signed-in reader clicks "Add to the collection"; the server saves the book once and returns the existing book instead when the same Google volume, ISBN, or title + author (any edition) is already present. The API key lives only in the backend's GOOGLE_BOOKS_API_KEY environment variable, never in frontend files. Google descriptions are converted to plain text, long category paths are shortened to their first part, and searches ask for English editions (Google's own language labels are occasionally wrong).
 

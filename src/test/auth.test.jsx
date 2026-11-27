@@ -105,6 +105,7 @@ describe('sign in, register, sign out', () => {
     })
     const user = userEvent.setup()
     renderAt('/profile')
+    await user.click(await screen.findByRole('button', { name: 'Edit profile' }))
     const bio = await screen.findByLabelText(/a few words about you/i)
     await user.type(bio, 'I read slowly.')
     await user.click(await screen.findByLabelText('Poetry'))

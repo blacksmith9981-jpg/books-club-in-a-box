@@ -1,7 +1,68 @@
 import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
+import { AnimatePresence, motion } from 'motion/react'
 import { api } from './api'
 import { useAuth } from './AuthContext'
-import { formatDate, LoadError, Loading, useApi, wasEdited } from './ui'
+import { EASE, SkeletonRows } from './motion'
+import { Avatar, LikeButton, LoadError, MoreMenu, timeAgo, wasEdited } from './ui'
+
+/** Optimistic like/unlike shared by threads and replies. kind: 'discussions' | 'comments' */
+export function useLike(kind, item, onChange) {
+  const [busy, setBusy] = useState(false)
+  async function toggle() {
+    if (busy) return
+    const liked = !item.liked
+    onChange({ id: item.id, liked, like_count: item.like_count + (liked ? 1 : -1) })
+    setBusy(true)
+    try {
+      const result = liked ? await api.post(`/${kind}/${item.id}/like/`) : await api.delete(`/${kind}/${item.id}/like/`)
+      onChange({ id: item.id, ...result })
+    } catch {
+      onChange({ id: item.id, liked: item.liked, like_count: item.like_count })  // undo
+    } finally { setBusy(false) }
+  }
+  return toggle
+}
+
+export function Likes({ kind, item, canLike, onChange, label }) {
+  const toggle = useLike(kind, item, onChange)
+  if (!canLike) return <span className="like-static" title="Join the circle to like posts">♡ {item.like_count}</span>
+  return <LikeButton liked={item.liked} count={item.like_count} onToggle={toggle} label={label} />
+}
+
+/** Ruled-paper text box with a live character count. */
+export function Composer({ id, label, value, onChange, maxLength, rows = 4, placeholder, children, onSubmit, busy, submitLabel, busyLabel, user, autoFocus }) {
+  return <form className="composer paper-card" onSubmit={onSubmit}>
+    {user && <Avatar name={user.username} size={38} />}
+    <div className="composer-body">
+      {children}
+      <label htmlFor={id} className="composer-label">{label}</label>
+      <textarea id={id} className="ruled" required maxLength={maxLength} rows={rows} value={value} autoFocus={autoFocus}
+        onChange={event => onChange(event.target.value)} placeholder={placeholder} />
+      <div className="composer-foot">
+        <span className={`char-count${value.length > maxLength * 0.9 ? ' near' : ''}`}>{value.length} / {maxLength}</span>
+        <motion.button className="button button-primary" disabled={busy || !value.trim()} whileTap={{ scale: 0.95 }}>{busy ? busyLabel : submitLabel}</motion.button>
+      </div>
+    </div>
+  </form>
+}
+
+export function EditableText({ value, maxLength, onSave, onCancel, label }) {
+  const [text, setText] = useState(value)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState(null)
+  async function submit(event) {
+    event.preventDefault()
+    if (!text.trim()) return
+    setBusy(true); setError(null)
+    try { await onSave(text.trim()) } catch (err) { setError(err); setBusy(false) }
+  }
+  return <form className="edit-form" onSubmit={submit}>
+    {error && <LoadError error={error} />}
+    <label>{label}<textarea className="ruled" required maxLength={maxLength} rows={3} value={text} onChange={event => setText(event.target.value)} /></label>
+    <div className="entry-actions"><button className="button button-primary button-small" disabled={busy || !text.trim()}>{busy ? 'Saving…' : 'Save'}</button><button type="button" className="text-link" onClick={onCancel}>Cancel</button></div>
+  </form>
+}
 
 /** Anyone can read; only members can post and reply; authors can edit or delete their own (decision D4). */
 export default function ClubDiscussion({ club }) {
@@ -12,6 +73,7 @@ export default function ClubDiscussion({ club }) {
   const [nextPage, setNextPage] = useState(null)
   const [status, setStatus] = useState({ loading: true, error: null, more: false })
   const [version, setVersion] = useState(0)
+  const [title, setTitle] = useState('')
   const [body, setBody] = useState('')
   const [notice, setNotice] = useState({ kind: '', text: '' })
   const [busy, setBusy] = useState(false)
@@ -19,16 +81,16 @@ export default function ClubDiscussion({ club }) {
   useEffect(() => {
     let active = true
     setStatus({ loading: true, error: null, more: false })
-    api.get(`/clubs/${club.id}/discussions/?page=1`, { auth: false })
+    api.get(`/clubs/${club.id}/discussions/?page=1`)
       .then(data => { if (!active) return; setPosts(data.results); setCount(data.count); setNextPage(data.next ? 2 : null); setStatus({ loading: false, error: null, more: false }) })
       .catch(error => { if (active) setStatus({ loading: false, error, more: false }) })
     return () => { active = false }
-  }, [club.id, version])
+  }, [club.id, version, user])
 
   async function loadMore() {
     setStatus(current => ({ ...current, more: true }))
     try {
-      const data = await api.get(`/clubs/${club.id}/discussions/?page=${nextPage}`, { auth: false })
+      const data = await api.get(`/clubs/${club.id}/discussions/?page=${nextPage}`)
       setPosts(current => [...current, ...data.results.filter(item => !current.some(post => post.id === item.id))])
       setNextPage(data.next ? nextPage + 1 : null)
       setStatus({ loading: false, error: null, more: false })
@@ -40,8 +102,8 @@ export default function ClubDiscussion({ club }) {
     if (!body.trim()) return
     setBusy(true); setNotice({ kind: '', text: '' })
     try {
-      const created = await api.post(`/clubs/${club.id}/discussions/`, { content: body.trim() })
-      setPosts(current => [created, ...current]); setCount(value => value + 1); setBody('')
+      const created = await api.post(`/clubs/${club.id}/discussions/`, { content: body.trim(), title: title.trim() })
+      setPosts(current => [created, ...current]); setCount(value => value + 1); setBody(''); setTitle('')
       setNotice({ kind: 'success', text: 'Your discussion was published.' })
     } catch (error) { setNotice({ kind: 'error', text: error.message }) } finally { setBusy(false) }
   }
@@ -50,102 +112,54 @@ export default function ClubDiscussion({ club }) {
   const removed = id => { setPosts(current => current.filter(post => post.id !== id)); setCount(value => value - 1) }
 
   return <section className="discussions" aria-labelledby="discussion-heading">
-    <p className="eyebrow">Around the table</p><h2 id="discussion-heading">The conversation continues.</h2>
-    <p className="demo-note">{count} {count === 1 ? 'discussion' : 'discussions'}{!isMember && ' · Join the circle to post or reply.'}</p>
-    {notice.text && <p className={notice.kind === 'error' ? 'form-alert' : 'form-success'} role={notice.kind === 'error' ? 'alert' : 'status'}>{notice.text}</p>}
-    {isMember && <form className="discussion-form" onSubmit={publish}><label htmlFor="discussion-body">Start a discussion</label>
-      <textarea id="discussion-body" required maxLength={2000} rows={4} value={body} onChange={event => setBody(event.target.value)} placeholder="What stayed with you after reading?" />
-      <button className="button button-primary" disabled={busy || !body.trim()}>{busy ? 'Publishing…' : 'Publish discussion'}</button></form>}
-    {status.loading && !posts.length && <Loading label="Loading the conversation…" />}
+    <div className="section-head small"><div><p className="eyebrow">Around the table</p><h2 id="discussion-heading">The conversation continues.</h2></div>
+      <p className="meta">{count} {count === 1 ? 'discussion' : 'discussions'}{!isMember && ' · Join the circle to post or reply.'}</p></div>
+    <AnimatePresence>{notice.text && <motion.p key={notice.text} initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}
+      className={notice.kind === 'error' ? 'form-alert' : 'form-success'} role={notice.kind === 'error' ? 'alert' : 'status'}>{notice.text}</motion.p>}</AnimatePresence>
+    {isMember && <Composer id="discussion-body" label="Start a discussion" value={body} onChange={setBody} maxLength={2000} user={user}
+      placeholder="What stayed with you after reading?" onSubmit={publish} busy={busy} submitLabel="Publish discussion" busyLabel="Publishing…">
+      <input className="composer-title" aria-label="Discussion title (optional)" maxLength={200} value={title} onChange={event => setTitle(event.target.value)} placeholder="Give it a title (optional)" />
+    </Composer>}
+    {status.loading && !posts.length && <SkeletonRows count={3} label="Loading the conversation…" />}
     {status.error && <LoadError error={status.error} onRetry={() => setVersion(value => value + 1)} />}
-    {!status.loading && !status.error && !posts.length && <p className="discussion-empty">A quiet table, ready for the first thought. {isMember ? 'What stayed with you after reading?' : ''}</p>}
-    {posts.map(post => <Discussion key={post.id} post={post} isMember={isMember} onUpdated={replace} onDeleted={removed} />)}
-    {nextPage && <div className="load-more"><button type="button" className="text-link" onClick={loadMore} disabled={status.more}>{status.more ? 'Loading…' : 'Show older discussions'}</button></div>}
+    {!status.loading && !status.error && !posts.length && <div className="empty-state small"><h3>A quiet table, ready for the first thought.</h3>{isMember && <p>What stayed with you after reading?</p>}</div>}
+    <div className="thread-list">
+      <AnimatePresence initial={false}>
+        {posts.map((post, index) => <motion.div key={post.id} layout initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0, transition: { duration: 0.5, ease: EASE, delay: Math.min(index, 8) * 0.05 } }} exit={{ opacity: 0, x: -40, transition: { duration: 0.25 } }}>
+          <ThreadCard post={post} club={club} isMember={isMember} onUpdated={replace} onDeleted={removed} />
+        </motion.div>)}
+      </AnimatePresence>
+    </div>
+    {nextPage && <div className="load-more"><button type="button" className="button button-ghost" onClick={loadMore} disabled={status.more}>{status.more ? 'Loading…' : 'Show older discussions'}</button></div>}
   </section>
 }
 
-function EditableText({ value, maxLength, onSave, onCancel, label }) {
-  const [text, setText] = useState(value)
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState(null)
-  async function submit(event) {
-    event.preventDefault()
-    if (!text.trim()) return
-    setBusy(true); setError(null)
-    try { await onSave(text.trim()) } catch (err) { setError(err); setBusy(false) }
-  }
-  return <form className="discussion-form" onSubmit={submit}>
-    {error && <LoadError error={error} />}
-    <label>{label}<textarea required maxLength={maxLength} rows={3} value={text} onChange={event => setText(event.target.value)} /></label>
-    <div className="entry-actions"><button className="button button-primary" disabled={busy || !text.trim()}>{busy ? 'Saving…' : 'Save'}</button><button type="button" className="text-link" onClick={onCancel}>Cancel</button></div>
-  </form>
-}
-
-function Discussion({ post, isMember, onUpdated, onDeleted }) {
+function ThreadCard({ post, club, isMember, onUpdated, onDeleted }) {
   const { user } = useAuth()
   const isAuthor = user && post.author.id === user.id
   const [editing, setEditing] = useState(false)
-  const [open, setOpen] = useState(false)
+  const url = `/clubs/${club.id}/discussions/${post.id}`
 
   async function remove() {
     if (!window.confirm('Delete this discussion and its replies? This cannot be undone.')) return
     await api.delete(`/discussions/${post.id}/`).then(() => onDeleted(post.id)).catch(error => window.alert(error.message))
   }
 
-  return <article className="discussion-entry">
-    <p className="eyebrow">{post.author.username} · {formatDate(post.created_at)}{wasEdited(post) && ' · edited'}</p>
-    {post.title && <h3>{post.title}</h3>}
+  return <article className={`thread-card paper-card${isAuthor ? ' is-own' : ''}`}>
+    <header className="thread-head">
+      <Avatar name={post.author.username} size={38} />
+      <p className="thread-byline"><Link className="reader-link" to={`/readers/${post.author.username}`}>{post.author.username}</Link>
+        <span className="meta"> · {timeAgo(post.created_at)}{wasEdited(post) && ' · edited'}</span></p>
+      {isAuthor && !editing && <MoreMenu label="Discussion actions" items={[{ label: 'Edit', onSelect: () => setEditing(true) }, { label: 'Delete', onSelect: remove, danger: true }]} />}
+    </header>
+    {post.title && <h3 className="thread-title"><Link to={url}>{post.title}</Link></h3>}
     {editing ? <EditableText label="Edit your discussion" value={post.content} maxLength={2000} onCancel={() => setEditing(false)}
       onSave={async content => { onUpdated(await api.patch(`/discussions/${post.id}/`, { content })); setEditing(false) }} />
-      : <p className="discussion-body">{post.content}</p>}
-    {isAuthor && !editing && <div className="entry-actions"><button type="button" className="text-link" onClick={() => setEditing(true)}>Edit</button><button type="button" className="text-link" onClick={remove}>Delete</button></div>}
-    <button type="button" className="text-link replies-toggle" aria-expanded={open} onClick={() => setOpen(value => !value)}>
-      {open ? 'Hide replies' : `${post.comment_count} ${post.comment_count === 1 ? 'reply' : 'replies'}${isMember ? ' · Reply' : ''}`}
-    </button>
-    {open && <Comments post={post} isMember={isMember} onCountChange={delta => onUpdated({ id: post.id, comment_count: post.comment_count + delta })} />}
+      : <p className="thread-excerpt">{post.content}</p>}
+    <footer className="thread-foot">
+      <Likes kind="discussions" item={post} canLike={isMember} onChange={onUpdated} label="this discussion" />
+      <Link className="thread-replies" to={url}>{post.comment_count} {post.comment_count === 1 ? 'reply' : 'replies'}{isMember ? ' · Reply' : ''}</Link>
+      {post.comment_count > 0 && post.last_activity && <span className="meta">last reply {timeAgo(post.last_activity)}</span>}
+    </footer>
   </article>
-}
-
-function Comments({ post, isMember, onCountChange }) {
-  const { user } = useAuth()
-  const comments = useApi(`/discussions/${post.id}/comments/`, { auth: false })
-  const [reply, setReply] = useState('')
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState(null)
-  const [editingId, setEditingId] = useState(null)
-
-  async function submit(event) {
-    event.preventDefault()
-    if (!reply.trim()) return
-    setBusy(true); setError(null)
-    try {
-      const created = await api.post(`/discussions/${post.id}/comments/`, { content: reply.trim() })
-      comments.setData(current => [...(current || []), created]); setReply(''); onCountChange(1)
-    } catch (err) { setError(err) } finally { setBusy(false) }
-  }
-
-  async function remove(comment) {
-    if (!window.confirm('Delete your reply?')) return
-    try {
-      await api.delete(`/comments/${comment.id}/`)
-      comments.setData(current => current.filter(item => item.id !== comment.id)); onCountChange(-1)
-    } catch (err) { setError(err) }
-  }
-
-  return <div className="comment-thread">
-    {comments.loading && <Loading label="Loading replies…" />}
-    {comments.error && <LoadError error={comments.error} onRetry={comments.reload} />}
-    {(comments.data || []).map(comment => <blockquote key={comment.id}>
-      <span className="demo-note">{comment.author.username} · {formatDate(comment.created_at)}{wasEdited(comment) && ' · edited'}</span>
-      {editingId === comment.id
-        ? <EditableText label="Edit your reply" value={comment.content} maxLength={1000} onCancel={() => setEditingId(null)}
-          onSave={async content => { const saved = await api.patch(`/comments/${comment.id}/`, { content }); comments.setData(current => current.map(item => item.id === saved.id ? saved : item)); setEditingId(null) }} />
-        : <p className="discussion-body">{comment.content}</p>}
-      {user && comment.author.id === user.id && editingId !== comment.id && <div className="entry-actions"><button type="button" className="text-link" onClick={() => setEditingId(comment.id)}>Edit</button><button type="button" className="text-link" onClick={() => remove(comment)}>Delete</button></div>}
-    </blockquote>)}
-    {comments.data && !comments.data.length && <p className="demo-note">No replies yet.</p>}
-    {error && <LoadError error={error} />}
-    {isMember && <form className="discussion-form" onSubmit={submit}><label>Add a reply<textarea required maxLength={1000} rows={2} value={reply} onChange={event => setReply(event.target.value)} /></label>
-      <button className="text-link" disabled={busy || !reply.trim()}>{busy ? 'Posting…' : 'Post reply →'}</button></form>}
-  </div>
 }

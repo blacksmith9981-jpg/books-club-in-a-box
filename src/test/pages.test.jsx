@@ -120,7 +120,7 @@ describe('reading list', () => {
     expect(await screen.findByRole('button', { name: 'Remove First Book from shelf' })).toHaveTextContent('Want to read')
     expect(calls.find(call => call.key === 'POST /reading-list/').body).toEqual({ book: 1 })
 
-    await user.click(screen.getByRole('link', { name: 'My shelf' }))
+    await user.click(within(screen.getByRole('banner')).getByRole('link', { name: 'My shelf' }))
     await user.selectOptions(await screen.findByLabelText('Reading status'), 'finished')
     expect(await screen.findByText(/marked as “Finished”/)).toBeInTheDocument()
     expect(calls.find(call => call.key === 'PATCH /reading-list/1/').body).toEqual({ status: 'finished' })
@@ -176,7 +176,8 @@ describe('book detail and reviews', () => {
 
 describe('clubs and discussions', () => {
   const club = (extra = {}) => ({ id: 3, name: 'Classics Circle', description: 'Old books.', creator: { id: 9, username: 'amna' }, current_book: null, current_book_detail: null, member_count: 1, is_member: false, created_at: '2026-11-01T10:00:00Z', ...extra })
-  const discussion = { id: 11, club: 3, author: { id: 9, username: 'amna' }, title: '', content: 'Who changed your mind?', comment_count: 1, created_at: '2026-11-02T10:00:00Z', updated_at: '2026-11-02T10:00:00Z' }
+  const discussion = { id: 11, club: 3, author: { id: 9, username: 'amna' }, title: '', content: 'Who changed your mind?', comment_count: 1, like_count: 0, liked: false, last_activity: '2026-11-02T11:00:00Z', created_at: '2026-11-02T10:00:00Z', updated_at: '2026-11-02T10:00:00Z' }
+  const reply = { id: 21, discussion: 11, author: { id: 9, username: 'amna' }, content: 'Darcy, of course.', like_count: 2, liked: false, created_at: '2026-11-02T11:00:00Z', updated_at: '2026-11-02T11:00:00Z' }
 
   it('lets visitors read but only members post; joining unlocks the form', async () => {
     signIn()
@@ -196,16 +197,53 @@ describe('clubs and discussions', () => {
     expect(await screen.findByText('Who changed your mind?')).toBeInTheDocument()
     expect(screen.queryByLabelText('Start a discussion')).not.toBeInTheDocument()
 
-    await user.click(screen.getByRole('button', { name: /1 reply/ }))
-    expect(await screen.findByText('Darcy, of course.')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /1 reply/ })).toHaveAttribute('href', '/clubs/3/discussions/11')
+    expect(screen.getByText('♡ 0')).toBeInTheDocument()  // visitors see likes but cannot like
 
     await user.click(screen.getByRole('button', { name: 'Join this circle' }))
     const box = await screen.findByLabelText('Start a discussion')
     await user.type(box, 'Starting chapter two tonight.')
     await user.click(screen.getByRole('button', { name: 'Publish discussion' }))
     const article = (await screen.findByText('Starting chapter two tonight.')).closest('article')
-    expect(within(article).getByRole('button', { name: 'Edit' })).toBeInTheDocument()
+    await user.click(within(article).getByRole('button', { name: 'Discussion actions' }))
+    expect(await within(article).findByRole('menuitem', { name: 'Edit' })).toBeInTheDocument()
     expect(calls.some(call => call.key === 'POST /clubs/3/join/')).toBe(true)
+  })
+
+  it('thread page shows replies, lets members like and reply', async () => {
+    signIn()
+    const { calls } = fakeServer({
+      'GET /me/': () => [200, ALICE],
+      'GET /reading-list/': () => [200, []],
+      'GET /clubs/3/': () => [200, club({ is_member: true, member_count: 2 })],
+      'GET /discussions/11/': () => [200, discussion],
+      'GET /discussions/11/comments/': () => [200, [reply]],
+      'POST /comments/21/like/': () => [200, { liked: true, like_count: 3 }],
+      'POST /discussions/11/comments/': body => [201, { ...reply, id: 22, author: { id: 1, username: 'alice' }, content: body.content, like_count: 0 }],
+    })
+    const user = userEvent.setup()
+    renderAt('/clubs/3/discussions/11')
+    expect(await screen.findByText('Darcy, of course.')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('A discussion in Classics Circle')
+    await user.click(await screen.findByRole('button', { name: 'Like amna’s reply (2 likes)' }))
+    expect(await screen.findByRole('button', { name: 'Unlike amna’s reply (3 likes)' })).toHaveAttribute('aria-pressed', 'true')
+    await user.type(screen.getByLabelText('Add a reply'), 'Agreed!')
+    await user.click(screen.getByRole('button', { name: 'Post reply' }))
+    expect(await screen.findByText('Agreed!')).toBeInTheDocument()
+    expect(calls.find(call => call.key === 'POST /discussions/11/comments/').body).toEqual({ content: 'Agreed!' })
+  })
+
+  it('opens a reader’s public profile', async () => {
+    fakeServer({
+      'GET /readers/amna/': () => [200, { id: 9, username: 'amna', bio: 'Slow reader.', interests: ['Classics'], date_joined: '2026-11-01T10:00:00Z',
+        stats: { shelf: 4, finished: 2, reviews: 1, clubs: 1 }, currently_reading: [book(5, 'Emma')], clubs: [{ id: 3, name: 'Classics Circle', role: 'admin', current_book: null }],
+        recent_reviews: [{ id: 1, rating: 5, text: 'Loved it.', created_at: '2026-11-02T10:00:00Z', book: book(6, 'Persuasion') }] }],
+    })
+    renderAt('/readers/amna')
+    expect(await screen.findByRole('heading', { level: 1, name: 'amna' })).toBeInTheDocument()
+    expect(screen.getByText('Slow reader.')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /classics circle/i })).toHaveAttribute('href', '/clubs/3')
+    expect(screen.getByRole('link', { name: 'Persuasion' })).toHaveAttribute('href', '/books/6')
   })
 
   it('lists clubs from the API', async () => {

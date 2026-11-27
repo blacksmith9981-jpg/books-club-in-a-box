@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api } from './api'
-import BookCover from './BookCover'
+import { BookCard } from './BookCover'
 import GoogleSearch from './GoogleSearch'
+import { Reveal, SkeletonCards, Stagger, StaggerItem } from './motion'
 import { ShelfButton, ShelfNotice } from './Shelf'
-import { LoadError, Loading, RatingSummary, useApi, useDebounced } from './ui'
+import { InkRule, LoadError, RatingSummary, useApi, useDebounced } from './ui'
 
 const PAGE_SIZE = 24
 const SORTS = [['title', 'Title A–Z'], ['author', 'Author A–Z'], ['newest', 'Newest first'], ['oldest', 'Oldest first'], ['rating', 'Highest rated']]
@@ -54,10 +55,10 @@ export default function Collection() {
   function reset() { setQuery(''); setGenre(''); setOrdering('title') }
 
   return <section className="collection" id="collection" aria-labelledby="collection-title">
-    <p className="eyebrow">The reading room · The full collection</p>
-    <h2 id="collection-title">Your next chapter.</h2>
-    <div className="collection-controls">
-      <label>Search the collection<input type="search" placeholder="Book title or author" value={query} onChange={event => setQuery(event.target.value)} /></label>
+    <Reveal className="section-head"><div><p className="eyebrow">The reading room · The full collection</p>
+      <h2 id="collection-title">Your next <em>chapter.</em></h2><InkRule /></div></Reveal>
+    <Reveal className="collection-controls paper-card" delay={0.1}>
+      <label className="search-field">Search the collection<input type="search" placeholder="Book title or author" value={query} onChange={event => setQuery(event.target.value)} /></label>
       <label>Genre<select value={genre} onChange={event => setGenre(event.target.value)}>
         <option value="">All books</option>
         {(genres.data || []).map(row => <option key={row.genre} value={row.genre}>{row.genre} ({row.count})</option>)}
@@ -65,21 +66,23 @@ export default function Collection() {
       <label>Sort by<select value={ordering} onChange={event => setOrdering(event.target.value)}>
         {SORTS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
       </select></label>
-    </div>
+    </Reveal>
     <p className="result-count" role="status">{status.loading ? 'Searching the shelves…' : `${count} ${count === 1 ? 'book' : 'books'} to explore`}</p>
     <ShelfNotice />
     {status.error && <LoadError error={status.error} onRetry={() => setVersion(value => value + 1)} />}
-    {status.loading && !books.length && <Loading label="Gathering the collection…" />}
-    <div className="book-grid" aria-busy={status.loading}>{books.map(book => <article className="book-card" key={book.id}>
-      <BookCover book={book} />
-      <p className="book-genre">{book.genre}</p><h3><Link to={`/books/${book.id}`}>{book.title}</Link></h3><p className="book-author">by {book.author}</p>
-      <p className="book-rating"><RatingSummary book={book} /></p>
-      <details><summary>About this book</summary><p>{book.description || 'No description yet.'}</p></details>
-      <ShelfButton book={book} />
-      <Link className="review-link" to={`/books/${book.id}`}>Read & write a review →</Link>
-    </article>)}</div>
+    {status.loading && !books.length && <SkeletonCards count={6} label="Gathering the collection…" />}
+    <Stagger key={`${search}|${genre}|${ordering}`} className="book-grid" aria-busy={status.loading} gap={0.05}>
+      {books.map(book => <StaggerItem as="article" className="book-card" key={book.id}>
+        <BookCard book={book}>
+          <p className="book-rating"><RatingSummary book={book} /></p>
+          <details><summary>About this book</summary><p>{book.description || 'No description yet.'}</p></details>
+          <div className="book-card-actions"><ShelfButton book={book} />
+            <Link className="review-link" to={`/books/${book.id}`}>Read & review <span aria-hidden="true">→</span></Link></div>
+        </BookCard>
+      </StaggerItem>)}
+    </Stagger>
     {nextPage && !status.loading && <div className="load-more"><button type="button" className="button button-primary" onClick={loadMore} disabled={status.more}>{status.more ? 'Loading…' : `Show more books (${books.length} of ${count})`}</button></div>}
-    {!status.loading && !status.error && !books.length && <div className="empty-results"><h3>No books found.</h3><p>Try another title, author, or genre.</p><button className="button button-primary" onClick={reset}>Reset filters</button></div>}
+    {!status.loading && !status.error && !books.length && <div className="empty-state"><h3>No books found.</h3><p>Try another title, author, or genre.</p><button className="button button-primary" onClick={reset}>Reset filters</button></div>}
     {search && <GoogleSearch key={search} query={search} onImported={() => { setVersion(value => value + 1); genres.reload() }} />}
   </section>
 }
