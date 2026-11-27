@@ -30,7 +30,7 @@ API: http://127.0.0.1:8000/api/books/   Admin panel: http://127.0.0.1:8000/admin
 
     python manage.py test
 
-Expected: `Ran 63 tests ... OK`.
+Expected: `Ran 67 tests ... OK`.
 
 ## Configuration (environment variables, optional for local work)
 
@@ -42,10 +42,21 @@ Expected: `Ran 63 tests ... OK`.
 | CORS_ALLOWED_ORIGINS | http://localhost:5173,http://127.0.0.1:5173 | Frontend addresses allowed to call the API |
 | GOOGLE_BOOKS_API_KEY | (none) | Free key that enables "search Google Books". Without it Google refuses requests and the API answers 503 with a friendly message; the local catalog still works. |
 
-Set a variable for the current PowerShell window only (never commit keys):
+Save the key once for your Windows user (never commit keys), then close and reopen VS Code / the terminal:
 
-    $env:GOOGLE_BOOKS_API_KEY = "paste-your-key-here"
-    python manage.py runserver
+    [Environment]::SetEnvironmentVariable("GOOGLE_BOOKS_API_KEY", "your-AIza...-key", "User")
+
+Check it (prints only yes/no, not the key):
+
+    if ($env:GOOGLE_BOOKS_API_KEY -like "AIza*") { "Real key is set" } else { "Not set" }
+
+Test: run the server and open http://127.0.0.1:8000/api/books/external-search/?q=dune
+
+Or, for the current PowerShell window only: `$env:GOOGLE_BOOKS_API_KEY = "your-key"`.
+
+**Port 8000 busy?** If another local server (for example Laragon/Laravel) also uses port 8000,
+the browser reaches it instead of Django ("route could not be found"). Stop it, or run
+`python manage.py runserver 8001` and set the frontend's `VITE_API_URL` to `http://127.0.0.1:8001/api`.
 
 ### Getting a free Google Books API key
 1. Open https://console.cloud.google.com/ and sign in.
@@ -76,7 +87,7 @@ and accept `?page=` and `?page_size=` (default 24, max 100).
 | Genres with counts | GET | /api/books/genres/ | No |
 | Book detail | GET | /api/books/<id>/ | No |
 | Search Google Books | GET | /api/books/external-search/?q= | No |
-| Save a Google book locally | POST | /api/books/import/ `{google_volume_id}` | Yes |
+| Save a Google book locally (returns the existing book if already in the catalog) | POST | /api/books/import/ `{google_volume_id}` | Yes |
 | Clubs (paged) | GET | /api/clubs/?search=&mine=true | No |
 | Create club | POST | /api/clubs/ `{name, description, current_book?}` | Yes |
 | Club detail / edit / delete | GET / PATCH / DELETE | /api/clubs/<id>/ | Edit: creator |

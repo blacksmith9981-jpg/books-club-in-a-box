@@ -22,6 +22,14 @@ UNAVAILABLE = (
 )
 
 
+def _same_book(book, item):
+    """True when a local book row and a Google result describe the same book."""
+    return (book["google_volume_id"] == item["google_volume_id"]
+            or (item["isbn"] and book["isbn"] == item["isbn"])
+            or (book["title"].casefold() == item["title"].casefold()
+                and book["author"].casefold() == item["author"].casefold()))
+
+
 def books_with_stats():
     return Book.objects.annotate(
         avg_rating=Avg("reviews__rating"),
@@ -79,11 +87,17 @@ class ExternalSearchView(APIView):
             results = google_books.search(query)
         except google_books.GoogleBooksError:
             return Response({"detail": UNAVAILABLE}, status=status.HTTP_503_SERVICE_UNAVAILABLE)
-        local = dict(Book.objects.filter(
-            google_volume_id__in=[item["google_volume_id"] for item in results]
-        ).values_list("google_volume_id", "id"))
         for item in results:
-            item["local_id"] = local.get(item["google_volume_id"])
+            item["local_id"] = None
+        if results:
+            # Mark results we already have: same Google volume, same ISBN, or same title + author.
+            match = Q(google_volume_id__in=[item["google_volume_id"] for item in results])
+            match |= Q(isbn__in=[item["isbn"] for item in results if item["isbn"]])
+            for item in results:
+                match |= Q(title__iexact=item["title"], author__iexact=item["author"])
+            local = list(Book.objects.filter(match).values("id", "google_volume_id", "isbn", "title", "author"))
+            for item in results:
+                item["local_id"] = next((book["id"] for book in local if _same_book(book, item)), None)
         return Response(ExternalBookSerializer(results, many=True).data)
 
 
@@ -106,11 +120,14 @@ class ImportBookView(APIView):
         except google_books.GoogleBooksError:
             return Response({"detail": UNAVAILABLE}, status=status.HTTP_503_SERVICE_UNAVAILABLE)
 
-        # Same edition already in the catalog (matched by ISBN)? Link it instead of duplicating.
-        match = Book.objects.filter(isbn=data["isbn"], google_volume_id__isnull=True).first() if data["isbn"] else None
+        # Already in the catalog (same ISBN, or same title + author in another edition)?
+        # Return that book instead of creating a duplicate.
+        match = Book.objects.filter(isbn=data["isbn"]).first() if data["isbn"] else None
+        match = match or Book.objects.filter(title__iexact=data["title"], author__iexact=data["author"]).order_by("id").first()
         if match:
-            match.google_volume_id = volume_id
-            match.save(update_fields=["google_volume_id"])
+            if not match.google_volume_id:
+                match.google_volume_id = volume_id
+                match.save(update_fields=["google_volume_id"])
             return Response(BookSerializer(books_with_stats().get(pk=match.pk)).data)
         try:
             book = Book.objects.create(source="google", **data)

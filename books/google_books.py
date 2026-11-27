@@ -6,6 +6,7 @@ Small adapter around the public Google Books API (https://developers.google.com/
   Without a key Google may refuse requests (quota 0), which we report as "unavailable".
 - Never raises raw network errors to the views: everything becomes GoogleBooksError.
 """
+import html
 import json
 import os
 import re
@@ -48,7 +49,26 @@ def _isbn(identifiers):
 
 def _cover(image_links):
     url = (image_links or {}).get("thumbnail") or (image_links or {}).get("smallThumbnail") or ""
-    return url.replace("http://", "https://", 1)
+    # https only, and without Google's "page curl" effect on the thumbnail.
+    return url.replace("http://", "https://", 1).replace("&edge=curl", "")
+
+
+TAG_RE = re.compile(r"<[^>]+>")
+BREAK_RE = re.compile(r"(?i)<\s*(br|/p|/div|/li)\s*/?>")
+
+
+def _plain_text(text):
+    """Google sends descriptions as HTML; keep the words, drop the tags."""
+    text = BREAK_RE.sub("\n", text or "")
+    text = html.unescape(TAG_RE.sub("", text))
+    lines = [" ".join(line.split()) for line in text.splitlines()]
+    return "\n".join(line for line in lines if line)
+
+
+def _genre(categories):
+    """'Fiction / Romance / General' -> 'Fiction' (keeps the genre list short)."""
+    first = (categories or [""])[0]
+    return first.split("/")[0].strip()
 
 
 def normalize(volume):
@@ -58,8 +78,8 @@ def normalize(volume):
         "google_volume_id": volume.get("id", ""),
         "title": (info.get("title") or "Untitled")[:255],
         "author": ", ".join(info.get("authors") or ["Unknown author"])[:255],
-        "genre": ((info.get("categories") or [""])[0])[:100],
-        "description": (info.get("description") or "")[:4000],
+        "genre": _genre(info.get("categories"))[:100],
+        "description": _plain_text(info.get("description"))[:4000],
         "cover_url": _cover(info.get("imageLinks"))[:500],
         "published_year": _year(info.get("publishedDate")),
         "isbn": _isbn(info.get("industryIdentifiers"))[:13],
@@ -68,7 +88,7 @@ def normalize(volume):
 
 def search(query, limit=20):
     params = urllib.parse.urlencode({
-        "q": query, "printType": "books", "maxResults": max(1, min(limit, 40)),
+        "q": query, "printType": "books", "langRestrict": "en", "maxResults": max(1, min(limit, 40)),
     })
     data = _get(f"{API_URL}?{params}")
     return [normalize(item) for item in data.get("items", []) if item.get("id")]

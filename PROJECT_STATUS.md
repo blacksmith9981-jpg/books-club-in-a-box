@@ -28,7 +28,7 @@ The backend already has them, they are tested, and FR-11 (add / view / remove) i
 | 2. Backend corrections | **Done** 2026-11-25 — email login, profile interests/username, password rules, bug fixes E2–E9, pagination, 129-book catalog (14 genres), Google Books search/import, 61 automated tests passing |
 | 3. Frontend groundwork (accounts) | **Done** 2026-11-25 — API client with token renewal, real register/login/logout, profile saved to server, pinned packages, 15 frontend tests + lint |
 | 4. API integration | **Done** 2026-11-26 — every page uses the API; recipient picker and reading statuses brought forward from Phase 5; `seed_demo` demo content; 23 frontend + 63 backend tests |
-| 5. Feature completion (Google Books search UI) | Not started — needs the owner's free Google Books API key |
+| 5. Feature completion (Google Books search UI) | **Done** 2026-11-27 — search + "Add to the collection" in the frontend; import de-duplicates by volume, ISBN or title + author; clean descriptions and genres; English editions; 25 frontend + 67 backend tests |
 | 6. Testing | Not started |
 | 7. Finalization | Not started |
 
@@ -39,3 +39,9 @@ The backend already has them, they are tested, and FR-11 (add / view / remove) i
 - Email uniqueness is enforced in the API (case-insensitive) rather than as a database constraint, because the project uses Django's built-in User model.
 - API error messages are now English to match the frontend.
 - Next (Phase 3): frontend API client + real register/login/logout.
+
+## Phase 5 notes
+- The owner's key is stored only as the Windows user environment variable `GOOGLE_BOOKS_API_KEY` (not in any file). Checked live 2026-11-27: searches return results.
+- Import returns the existing book (HTTP 200) instead of creating a duplicate when the same Google volume, the same ISBN, or the same title + author (case-insensitive, any edition) is already in the catalog. Search results mark those books with `local_id`.
+- Google descriptions arrive as HTML; they are stored as plain text with paragraph breaks. Categories such as "Fiction / Romance / General" are stored as "Fiction". Searches send `langRestrict=en`.
+- If another local server (e.g. Laragon/Laravel) also listens on port 8000, requests reach it instead of Django. Stop it or use another port (see SETUP.md).

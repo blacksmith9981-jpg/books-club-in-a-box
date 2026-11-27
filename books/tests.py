@@ -79,6 +79,18 @@ class GoogleBooksTests(TestCase):
         self.assertEqual(data["isbn"], "9780441172719")
         self.assertTrue(data["cover_url"].startswith("https://"))
 
+    def test_cover_drops_page_curl(self):
+        volume = {"id": "x", "volumeInfo": {"imageLinks": {"thumbnail": "http://books.google.com/c?id=x&zoom=1&edge=curl&source=gbs_api"}}}
+        self.assertEqual(google_books.normalize(volume)["cover_url"], "https://books.google.com/c?id=x&zoom=1&source=gbs_api")
+
+    def test_description_html_and_long_genre_are_cleaned(self):
+        volume = {"id": "x", "volumeInfo": {
+            "description": "<p>Elizabeth is a <b>chemist</b> &amp; TV host.</p><p>Second   part.</p>",
+            "categories": ["Fiction / Romance / General"]}}
+        data = google_books.normalize(volume)
+        self.assertEqual(data["description"], "Elizabeth is a chemist & TV host.\nSecond part.")
+        self.assertEqual(data["genre"], "Fiction")
+
     @mock.patch("books.google_books._get", return_value={"items": [GOOGLE_VOLUME]})
     def test_external_search(self, _):
         response = APIClient().get("/api/books/external-search/?q=dune")
@@ -111,6 +123,20 @@ class GoogleBooksTests(TestCase):
         response = client_for(self.user).post("/api/books/import/", {"google_volume_id": "abc123"}, format="json")
         self.assertEqual(response.data["id"], existing.id)
         self.assertEqual(Book.objects.filter(title="Dune").count(), 1)
+
+    @mock.patch("books.google_books._get", return_value=GOOGLE_VOLUME)
+    def test_import_returns_same_title_and_author_instead_of_duplicate(self, _):
+        existing = make_book("DUNE", "frank herbert", isbn="9999999999999")  # another edition
+        response = client_for(self.user).post("/api/books/import/", {"google_volume_id": "abc123"}, format="json")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data["id"], existing.id)
+        self.assertEqual(Book.objects.count(), 1)
+
+    @mock.patch("books.google_books._get", return_value={"items": [GOOGLE_VOLUME]})
+    def test_external_search_marks_books_already_in_catalog(self, _):
+        existing = make_book("Dune", "Frank Herbert", isbn="9999999999999")
+        response = APIClient().get("/api/books/external-search/?q=dune")
+        self.assertEqual(response.data[0]["local_id"], existing.id)
 
     def test_import_requires_login_and_valid_id(self):
         self.assertEqual(APIClient().post("/api/books/import/", {"google_volume_id": "x"}, format="json").status_code, 401)
