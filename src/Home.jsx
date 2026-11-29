@@ -68,7 +68,7 @@ function Hero() {
 
 const STEPS = [
   ['I', 'Discover', 'Browse a hand-picked collection, or find almost any book through Google Books.'],
-  ['II', 'Read', 'Keep a shelf of what you want to read, are reading, and have finished. Read previews right here.'],
+  ['II', 'Read', 'Read 49 public-domain classics free, right here, and keep a shelf of everything else you want to read.'],
   ['III', 'Discuss', 'Join a reading circle, start a thread, and reply to readers who care about the same pages.'],
 ]
 
@@ -79,6 +79,22 @@ function HowItWorks() {
       {STEPS.map(([numeral, title, text]) => <StaggerItem key={title} className="paper-card how-step">
         <span className="how-numeral" aria-hidden="true">{numeral}</span><h3>{title}</h3><p>{text}</p>
       </StaggerItem>)}
+    </Stagger>
+  </section>
+}
+
+function FreeLibraryTeaser() {
+  const free = useApi('/books/?free=true&page_size=8&ordering=rating', { auth: false })
+  const books = (free.data?.results || []).filter(book => book.cover_url).slice(0, 6)
+  if (!books.length) return null
+  return <section className="free-teaser" aria-labelledby="free-teaser-heading">
+    <div className="free-teaser-copy">
+      <Reveal><p className="eyebrow">The free library</p><h2 id="free-teaser-heading">{free.data.count} classics,<br /><em>every page free.</em></h2>
+        <p className="lede">Pride and Prejudice, Dracula, The Great Gatsby and more, in full, with a reader that remembers your place.</p>
+        <Link className="button button-primary" to="/free">Open the free library</Link></Reveal>
+    </div>
+    <Stagger className="free-teaser-books" gap={0.08}>
+      {books.map(book => <StaggerItem key={book.id}><Link to={`/books/${book.id}/read`} aria-label={`Read ${book.title}`}><BookCover book={book} size="small" /></Link></StaggerItem>)}
     </Stagger>
   </section>
 }
@@ -108,6 +124,7 @@ export default function Home() {
     <Hero />
     <Collection />
     <HowItWorks />
+    <FreeLibraryTeaser />
     <CirclesTeaser />
   </main>
 }

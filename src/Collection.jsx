@@ -5,7 +5,7 @@ import { BookCard } from './BookCover'
 import GoogleSearch from './GoogleSearch'
 import { Reveal, SkeletonCards, Stagger, StaggerItem } from './motion'
 import { ShelfButton, ShelfNotice } from './Shelf'
-import { InkRule, LoadError, RatingSummary, useApi, useDebounced } from './ui'
+import { InkRule, LoadError, RatingSummary, Stamp, useApi, useDebounced } from './ui'
 
 const PAGE_SIZE = 24
 const SORTS = [['title', 'Title A–Z'], ['author', 'Author A–Z'], ['newest', 'Newest first'], ['oldest', 'Oldest first'], ['rating', 'Highest rated']]
@@ -14,6 +14,7 @@ export default function Collection() {
   const [query, setQuery] = useState('')
   const [genre, setGenre] = useState('')
   const [ordering, setOrdering] = useState('title')
+  const [freeOnly, setFreeOnly] = useState(false)
   const search = useDebounced(query.trim(), 300)
   const genres = useApi('/books/genres/', { auth: false })
 
@@ -23,7 +24,7 @@ export default function Collection() {
   const [status, setStatus] = useState({ loading: true, error: null, more: false })
   const [version, setVersion] = useState(0)
 
-  const params = page => new URLSearchParams({ page, page_size: PAGE_SIZE, ordering, ...(search && { search }), ...(genre && { genre }) })
+  const params = page => new URLSearchParams({ page, page_size: PAGE_SIZE, ordering, ...(search && { search }), ...(genre && { genre }), ...(freeOnly && { free: 'true' }) })
 
   useEffect(() => {
     let active = true
@@ -38,7 +39,7 @@ export default function Collection() {
     return () => { active = false }
     // params() only depends on the values below.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [search, genre, ordering, version])
+  }, [search, genre, ordering, freeOnly, version])
 
   async function loadMore() {
     setStatus(current => ({ ...current, more: true, error: null }))
@@ -52,7 +53,7 @@ export default function Collection() {
     }
   }
 
-  function reset() { setQuery(''); setGenre(''); setOrdering('title') }
+  function reset() { setQuery(''); setGenre(''); setOrdering('title'); setFreeOnly(false) }
 
   return <section className="collection" id="collection" aria-labelledby="collection-title">
     <Reveal className="section-head"><div><p className="eyebrow">The reading room · The full collection</p>
@@ -67,17 +68,23 @@ export default function Collection() {
         {SORTS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
       </select></label>
     </Reveal>
-    <p className="result-count" role="status">{status.loading ? 'Searching the shelves…' : `${count} ${count === 1 ? 'book' : 'books'} to explore`}</p>
+    <div className="result-row">
+      <p className="result-count" role="status">{status.loading ? 'Searching the shelves…' : `${count} ${count === 1 ? 'book' : 'books'} to explore`}</p>
+      <button type="button" className={`chip${freeOnly ? ' selected' : ''}`} aria-pressed={freeOnly} onClick={() => setFreeOnly(value => !value)}>Free to read only</button>
+    </div>
     <ShelfNotice />
     {status.error && <LoadError error={status.error} onRetry={() => setVersion(value => value + 1)} />}
     {status.loading && !books.length && <SkeletonCards count={6} label="Gathering the collection…" />}
-    <Stagger key={`${search}|${genre}|${ordering}`} className="book-grid" aria-busy={status.loading} gap={0.05}>
+    <Stagger key={`${search}|${genre}|${ordering}|${freeOnly}`} className="book-grid" aria-busy={status.loading} gap={0.05}>
       {books.map(book => <StaggerItem as="article" className="book-card" key={book.id}>
         <BookCard book={book}>
+          {book.free_to_read && <p className="free-meta"><Stamp tone="teal">Free to read</Stamp></p>}
           <p className="book-rating"><RatingSummary book={book} /></p>
           <details><summary>About this book</summary><p>{book.description || 'No description yet.'}</p></details>
           <div className="book-card-actions"><ShelfButton book={book} />
-            <Link className="review-link" to={`/books/${book.id}`}>Read & review <span aria-hidden="true">→</span></Link></div>
+            {book.free_to_read
+              ? <Link className="review-link" to={`/books/${book.id}/read`} aria-label={`Read ${book.title} free`}>Read free <span aria-hidden="true">→</span></Link>
+              : <Link className="review-link" to={`/books/${book.id}`}>Read & review <span aria-hidden="true">→</span></Link>}</div>
         </BookCard>
       </StaggerItem>)}
     </Stagger>

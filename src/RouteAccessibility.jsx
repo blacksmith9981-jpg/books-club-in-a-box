@@ -18,6 +18,8 @@ function headingText(main) {
  */
 export function PageArrival() {
   const { pathname, hash } = useLocation()
+  // Inside the book reader, changing chapter is not a new page: the reader scrolls by itself.
+  const page = pathname.replace(/\/read\/\d+$/, '/read')
   useEffect(() => {
     const frame = requestAnimationFrame(() => {
       const main = document.querySelector('main')
@@ -32,7 +34,7 @@ export function PageArrival() {
       main.focus({ preventScroll: true })
     })
     return () => cancelAnimationFrame(frame)
-  }, [pathname, hash])
+  }, [page, hash])
   return null
 }
 

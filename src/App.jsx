@@ -5,6 +5,8 @@ import { AuthProvider, RequireAuth, useAuth } from './AuthContext'
 import Home from './Home'
 import Clubs, { ClubDetail } from './Clubs'
 import Thread from './Thread'
+import FreeLibrary from './FreeLibrary'
+import Reader from './Reader'
 import Shelf, { ShelfProvider } from './Shelf'
 import BookDetail from './BookDetail'
 import Recommendations from './Recommendations'
@@ -17,6 +19,7 @@ import { Avatar } from './ui'
 
 const navItems = [
   ['Discover', '/'],
+  ['Free library', '/free'],
   ['Clubs', '/clubs'],
   ['My shelf', '/shelf'],
   ['Reader picks', '/recommendations'],
@@ -94,7 +97,7 @@ function SiteFooter() {
       <span className="stamp stamp-brass">Est. 2026</span>
     </div>
     <nav className="footer-links" aria-label="Footer">
-      <div><p className="eyebrow">Read</p><Link to="/">Discover</Link><Link to="/#collection">The collection</Link>{user && <Link to="/shelf">My shelf</Link>}</div>
+      <div><p className="eyebrow">Read</p><Link to="/">Discover</Link><Link to="/free">Free library</Link><Link to="/#collection">The collection</Link>{user && <Link to="/shelf">My shelf</Link>}</div>
       <div><p className="eyebrow">Gather</p><Link to="/clubs">Reading circles</Link><Link to="/clubs/new">Start a circle</Link>{user && <Link to="/recommendations">Reader picks</Link>}</div>
       <div><p className="eyebrow">Account</p>{user ? <Link to="/profile">Your profile</Link> : <><Link to="/login">Account access</Link><Link to="/register">Create an account</Link></>}</div>
     </nav>
@@ -105,7 +108,7 @@ function SiteFooter() {
 function AnimatedRoutes() {
   const location = useLocation()
   return <AnimatePresence mode="wait" initial={false}>
-    <PageTurn key={location.pathname}>
+    <PageTurn key={location.pathname.replace(/\/read\/\d+$/, '/read')}>
       <PageArrival />
       <Routes location={location}>
         <Route path="/" element={<Home />} />
@@ -115,6 +118,9 @@ function AnimatedRoutes() {
         <Route path="/clubs/:clubId/discussions/:discussionId" element={<Thread />} />
         <Route path="/shelf" element={<RequireAuth><Shelf /></RequireAuth>} />
         <Route path="/books/:bookId" element={<BookDetail />} />
+        <Route path="/books/:bookId/read" element={<Reader />} />
+        <Route path="/books/:bookId/read/:chapter" element={<Reader />} />
+        <Route path="/free" element={<FreeLibrary />} />
         <Route path="/readers/:username" element={<ReaderPage />} />
         <Route path="/recommendations" element={<RequireAuth><Recommendations /></RequireAuth>} />
         <Route path="/profile" element={<RequireAuth><Profile /></RequireAuth>} />

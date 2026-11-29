@@ -1,9 +1,10 @@
 import { useState } from 'react'
 import { Link, useLocation, useParams } from 'react-router-dom'
-import { AnimatePresence, motion } from 'motion/react'
+import { motion } from 'motion/react'
 import { api } from './api'
 import { useAuth } from './AuthContext'
 import BookCover from './BookCover'
+import { readingTime } from './FreeLibrary'
 import { RecommendForm } from './Recommendations'
 import { ShelfButton, ShelfNotice } from './Shelf'
 import { EASE, Parallax, Reveal, SkeletonRows, Stagger, StaggerItem } from './motion'
@@ -99,32 +100,34 @@ function Reviews({ book, onChanged }) {
   </section>
 }
 
-/** "Read a preview": Google Books' embedded viewer (whole book for public-domain titles, sample pages otherwise). */
-function Reader({ book }) {
-  const preview = useApi(`/books/${book.id}/preview/`, { auth: false })
-  const [open, setOpen] = useState(false)
-  const { full_view: full, volume_id: volume } = preview.data || {}
-  let action
-  if (preview.loading) action = <span className="button button-ghost is-waiting" aria-live="polite">Looking for a preview…</span>
-  else if (preview.error || !preview.data?.available) action = <span className="hint no-preview">{preview.error ? 'Previews are unavailable right now.' : 'No free preview for this book.'}</span>
-  else action = <button type="button" className="button button-primary" aria-expanded={open} aria-controls="book-reader" onClick={() => setOpen(value => !value)}>
-    {open ? 'Close the reader' : full ? 'Read the full book' : 'Read a preview'}
-  </button>
-  return <>
-    <section className="reader-strip paper-card" aria-label="Read this book">
-      <div><p className="eyebrow">Read before you discuss</p><p className="prose">Open the book right here: the whole text for public-domain classics, sample pages for newer titles.</p></div>
-      <div className="reader-strip-action">{action}</div>
+/**
+ * Free-library books open in the in-site reader (whole book, public domain).
+ * Other books are still in copyright, so we point readers to where they can find them.
+ */
+function ReadOrFind({ book }) {
+  const { user } = useAuth()
+  const progress = useApi(user && book.free_to_read ? `/reading-progress/${book.id}/` : null)
+  if (book.free_to_read) {
+    const saved = progress.data
+    return <section className="reader-strip paper-card is-free" aria-label="Read this book">
+      <div><p className="eyebrow">Free to read · public domain</p>
+        <p className="prose">{saved ? `You stopped at ${saved.chapter_title || `chapter ${saved.chapter}`} (${saved.chapter} of ${saved.total_chapters}).` : `The whole book, right here: ${readingTime(book.reading_minutes)} of reading, no limits.`}</p></div>
+      <div className="reader-strip-action">
+        <Link className="button button-primary" to={`/books/${book.id}/read`}>{saved ? 'Continue reading' : 'Start reading'}</Link>
+        <Link className="text-link" to="/free">More free books →</Link>
+      </div>
     </section>
-    <AnimatePresence>
-      {open && <motion.section id="book-reader" className="reader-panel" aria-label={`Reading ${book.title}`}
-        initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} transition={{ duration: 0.5, ease: EASE }}>
-        <div className="reader-bar"><Stamp tone={full ? 'teal' : 'brass'}>{full ? 'Full book · public domain' : 'Free preview pages'}</Stamp>
-          <a className="text-link" href={`https://books.google.com/books?id=${encodeURIComponent(volume)}`} target="_blank" rel="noreferrer">Open on Google Books ↗</a></div>
-        <iframe title={`${book.title}, Google Books reader`} src={`https://books.google.com/books?id=${encodeURIComponent(volume)}&pg=PP1&output=embed`} loading="lazy" allowFullScreen />
-        <p className="hint">Provided by Google Books. Pages shown depend on the publisher.</p>
-      </motion.section>}
-    </AnimatePresence>
-  </>
+  }
+  const query = encodeURIComponent(`${book.title} ${book.author}`)
+  const openLibrary = book.isbn ? `https://openlibrary.org/isbn/${book.isbn}` : `https://openlibrary.org/search?q=${query}`
+  const google = book.isbn ? `https://books.google.com/books?vid=ISBN${book.isbn}` : `https://books.google.com/books?q=${query}`
+  return <section className="reader-strip paper-card" aria-label="Find this book">
+    <div><p className="eyebrow">Find this book</p><p className="prose">This title is still in copyright, so it can’t be read here. Borrow it from a library or find a copy, then join the conversation.</p></div>
+    <div className="reader-strip-action find-links">
+      <a className="button button-ghost" href={openLibrary} target="_blank" rel="noreferrer">Open Library ↗</a>
+      <a className="button button-ghost" href={google} target="_blank" rel="noreferrer">Google Books ↗</a>
+    </div>
+  </section>
 }
 
 export default function BookDetail() {
@@ -143,7 +146,7 @@ export default function BookDetail() {
       <Parallax speed={0.1} className="book-hero-cover"><BookCover key={data.id} book={data} size="large" /></Parallax>
       <div className="book-hero-copy">
         <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, ease: EASE }}>
-          <div className="book-hero-tags">{data.genre && <Stamp>{data.genre}</Stamp>}{data.published_year != null && <span className="mono-label">{formatYear(data.published_year)}</span>}</div>
+          <div className="book-hero-tags">{data.genre && <Stamp>{data.genre}</Stamp>}{data.free_to_read && <Stamp tone="teal">Free to read</Stamp>}{data.published_year != null && <span className="mono-label">{formatYear(data.published_year)}</span>}</div>
           <h1>{data.title}</h1>
           <p className="lede">by {data.author}</p>
           <p className="book-rating"><RatingSummary book={data} /></p>
@@ -156,7 +159,7 @@ export default function BookDetail() {
         </motion.div>
       </div>
     </section>
-    <Reader key={data.id} book={data} />
+    <ReadOrFind key={data.id} book={data} />
     <Reviews key={data.id} book={data} onChanged={book.reload} />
     <RecommendForm key={data.id + '-recommend'} book={data} />
   </main>

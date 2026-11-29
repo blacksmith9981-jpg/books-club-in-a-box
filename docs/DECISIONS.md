@@ -1,5 +1,8 @@
 # Decisions
 
+## 2026-11-30 — Free library instead of Google previews
+Google Books' embedded viewer stopped after a few pages for most titles, which the owner found unacceptable. Copyrighted books cannot legally be shown in full, so reading is offered only for public-domain classics, in full, from Standard Ebooks (proofread, CC0). Texts are stored with the project (no outside server at reading time). Chapter HTML is cleaned to a safe tag list on the server, so the reader renders it with `dangerouslySetInnerHTML` (the only place in the app; the content never comes from users). Reading position is saved on the server for signed-in readers and in localStorage for visitors (a convenience, not shared data). Copyrighted books link to Open Library and Google Books instead.
+
 ## 2026-11-27 — Redesign: old library, modern motion
 Owner asked to keep the colours and the vintage feel but make the site engaging and modern ("cinematic" motion, living covers, smooth page flow, book typography). Fonts are bundled npm packages (no Google Fonts requests). All motion uses the already-installed Motion library through `src/motion.jsx` so timings are consistent; every effect has a reduced-motion fallback, and tilt/parallax are off on touch screens. Covers keep object-fit: contain (never cropped). The opening scene plays fully once per browser session. Discussions moved to card + thread-page layout; replies live on the thread page. Likes (members only), public reader profiles (no email) and Google's embedded reader were added with backend support. A page that is animating out never redirects (prevents a loop with protected routes).
 
