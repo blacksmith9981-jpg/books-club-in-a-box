@@ -2,9 +2,9 @@
 
 ## Requirements
 - Node.js 20+ and npm
-- The Django backend running (see `../BooksClubBackend/SETUP.md`)
+- The Django backend running (see `../backend/SETUP.md`)
 
-## First time (PowerShell, inside the `Books CLub frontend` folder)
+## First time (PowerShell, inside the `frontend` folder)
 
 ```powershell
 npm ci
@@ -14,14 +14,14 @@ npm ci
 
 ## Every day — two terminals
 
-Terminal 1, backend (inside `BooksClubBackend`):
+Terminal 1, backend (inside `backend`):
 
 ```powershell
 .\venv\Scripts\Activate.ps1
 python manage.py runserver
 ```
 
-Terminal 2, frontend (inside `Books CLub frontend`):
+Terminal 2, frontend (inside `frontend`):
 
 ```powershell
 npm run dev

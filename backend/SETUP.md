@@ -2,7 +2,7 @@
 
 Django + Django REST Framework + Simple JWT. Database: SQLite (`db.sqlite3`).
 
-## First-time setup (PowerShell, inside the `BooksClubBackend` folder)
+## First-time setup (PowerShell, inside the `backend` folder)
 
     python -m venv venv
     .\venv\Scripts\Activate.ps1

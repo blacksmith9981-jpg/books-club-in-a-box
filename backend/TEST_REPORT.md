@@ -98,11 +98,11 @@ two newer CSS features (`:has()`, `color-mix()`) are not in Firefox 95 and fall 
 ## How to repeat the automated checks
 
 ```powershell
-# backend (BooksClubBackend folder, venv active)
+# backend (backend folder, venv active)
 python manage.py test
 python manage.py test config.tests_requirements -v 2   # only the requirement tests
 
-# frontend (Books CLub frontend folder)
+# frontend (frontend folder)
 npm test
 npm run lint
 npm run build

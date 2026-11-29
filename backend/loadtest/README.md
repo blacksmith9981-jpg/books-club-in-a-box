@@ -4,7 +4,7 @@
 making requests for the chosen time, pausing 1–3 seconds between requests like a real reader.
 
 **Never point it at your real database**: it creates `lt_reader_*` accounts and saves/removes books.
-Run it against a copy (PowerShell, in the `BooksClubBackend` folder):
+Run it against a copy (PowerShell, in the `backend` folder):
 
 ```powershell
 Copy-Item db.sqlite3 $env:TEMP\loadtest.sqlite3

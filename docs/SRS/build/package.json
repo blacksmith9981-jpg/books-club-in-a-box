@@ -1,0 +1,12 @@
+{
+  "name": "srs-build",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs"
+  },
+  "dependencies": {
+    "docx": "9.16.2",
+    "marked": "18.3.0"
+  }
+}

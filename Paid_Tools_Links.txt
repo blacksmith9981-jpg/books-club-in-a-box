@@ -1,0 +1,33 @@
+Books Club in a Box - Paid Tools and Services
+=============================================
+
+PAID / PREMIUM TOOLS USED
+-------------------------
+
+1. Claude (Anthropic) - AI assistant [PAID SUBSCRIPTION]
+   Official link: https://claude.ai  (Claude Code: https://www.anthropic.com/claude-code)
+   How it was used: as a helper during development - explaining and debugging code,
+   suggesting fixes, writing and running tests, and helping draft documentation.
+   All requirements, decisions and the final work were reviewed and tested by the team.
+   Project resource: the whole repository (no Claude service is needed to run the project).
+
+
+FREE TOOLS AND SERVICES (listed for completeness - no payment required)
+-----------------------------------------------------------------------
+
+- Google Books API (free with an API key): https://developers.google.com/books
+  Used for: searching and importing books. The key is NOT in this repository.
+- Open Library Covers API (free): https://openlibrary.org/dev/docs/api/covers
+- Standard Ebooks (free, CC0 public domain): https://standardebooks.org
+  Project resource: backend/books/data/texts/ (49 public-domain books)
+- Vercel, Hobby plan (free): https://vercel.com - planned frontend hosting
+- PythonAnywhere, free plan: https://www.pythonanywhere.com - planned backend hosting
+- GitHub (free): https://github.com
+- Trello (free plan): https://trello.com
+- draw.io / diagrams.net (free): https://www.drawio.com
+- Google Docs / Drive (free): https://docs.google.com
+- WhatsApp (free): https://www.whatsapp.com
+- Postman (free plan): https://www.postman.com
+- Visual Studio Code (free): https://code.visualstudio.com
+- All frameworks and libraries (Django, Django REST Framework, Simple JWT, React, Vite,
+  Tailwind CSS, Motion, Vitest, etc.) are free and open source.

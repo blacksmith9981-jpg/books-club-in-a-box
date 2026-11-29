@@ -1,0 +1,24 @@
+# Python
+venv/
+__pycache__/
+*.pyc
+
+# Databases (never commit real data)
+*.sqlite3
+*.sqlite3-wal
+*.sqlite3-shm
+
+# Node
+node_modules/
+dist/
+
+# Secrets and local settings
+.env
+.env.*
+!.env.example
+.claude/
+
+# Generated files
+docs/SRS/SRS_Books_Club_in_a_Box.html
+.DS_Store
+Thumbs.db
