@@ -7,6 +7,7 @@ __pycache__/
 *.sqlite3
 *.sqlite3-wal
 *.sqlite3-shm
+media/
 
 # Node
 node_modules/
@@ -16,9 +17,8 @@ dist/
 .env
 .env.*
 !.env.example
-.claude/
 
-# Generated files
+# Generated or system files
 docs/SRS/SRS_Books_Club_in_a_Box.html
 .DS_Store
 Thumbs.db

@@ -706,7 +706,6 @@ The measured result of every requirement is recorded in the test report; the sum
 | Testing | Django test runner, Vitest, Testing Library, Postman, custom load-test script | Unit and acceptance tests, API checks, load tests |
 | CI/CD | Vercel automatic deployment from GitHub (planned) | Builds and publishes the frontend after each push |
 | Communication | WhatsApp | Daily team communication |
-| AI assistance | Claude (Anthropic) | Help with coding, debugging, testing and documentation |
 
 ## 7.3 Requirement Tracking in the Tool
 

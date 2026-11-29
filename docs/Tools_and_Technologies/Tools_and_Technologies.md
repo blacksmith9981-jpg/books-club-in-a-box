@@ -2,7 +2,7 @@
 
 Every tool, framework, library, platform and service used in the project, what it is, and how we used it. Screenshots are in the `screenshots/` folder next to this file.
 
-**Paid tools:** only Claude (AI assistant, used for help) is a paid product; see `Paid_Tools_Links.txt` in the repository root. Everything else is free or open source.
+**Paid tools:** listed in `Paid_Tools_Links.txt` in the repository root. Everything else is free or open source.
 
 ## 1. Planning, design and teamwork
 
@@ -23,7 +23,6 @@ Every tool, framework, library, platform and service used in the project, what i
 | GitHub | n/a | Hosts the submission repository | `github_repo.png` (to add after upload) |
 | Python | 3.15 | Backend language | `terminal_backend_all.png` |
 | Node.js and npm | 22 / 10 | Install frontend packages, run the dev server, build and tests | `terminal_frontend_build.png` |
-| Claude (Anthropic) | Claude Code | AI assistant used for help with coding, debugging, testing and documentation; all work was reviewed and tested by the team | `claude.png` (optional) |
 
 ## 3. Backend (server)
 

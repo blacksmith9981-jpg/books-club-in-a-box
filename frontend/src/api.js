@@ -8,7 +8,7 @@
  *   per-field messages in `fields` (for forms).
  *
  * Tokens are kept in localStorage so a reader stays signed in after reload.
- * Trade-off (documented in docs/DECISIONS.md): a script injected into the page
+ * Trade-off: a script injected into the page
  * could read them, so the app never renders user text as HTML.
  */
 export const API_URL = (import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000/api').replace(/\/$/, '')
