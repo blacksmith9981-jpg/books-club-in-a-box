@@ -11,7 +11,7 @@ from discussions.models import Discussion
 
 class SeedDemoTests(TestCase):
     def setUp(self):
-        call_command("seed_books", stdout=io.StringIO())
+        call_command("seed_books", "--skip-texts", stdout=io.StringIO())
 
     def test_demo_content_is_idempotent_and_removable(self):
         call_command("seed_demo", stdout=io.StringIO())

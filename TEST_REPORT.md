@@ -9,8 +9,8 @@ Machine: the project laptop (Windows 11), everything running locally.
 |---|---|
 | Functional requirements FR-01 to FR-12 | **12 / 12 pass** |
 | Non-functional requirements | **6 pass, 1 partly verified (NFR-07: Firefox out of date), 1 not applicable yet (NFR-04)** |
-| Backend automated tests | **92 pass** (`python manage.py test`) |
-| Frontend automated tests | **28 pass** (`npm test`), lint clean, production build OK |
+| Backend automated tests | **98 pass** (`python manage.py test`), updated 2026-11-30 after the free library was added |
+| Frontend automated tests | **33 pass** (`npm test`), lint clean, production build OK (updated 2026-11-30) |
 | Load tests | NFR-02 and NFR-06 targets met with a wide margin |
 | Browsers | Chrome 158 and Edge 158: 14 / 14 page checks pass. Firefox 95 (2021) loads the site; latest Firefox not tested yet |
 

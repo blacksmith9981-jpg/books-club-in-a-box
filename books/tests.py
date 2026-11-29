@@ -22,10 +22,10 @@ GOOGLE_VOLUME = {
 
 class CatalogSeedTests(TestCase):
     def test_seed_loads_full_catalog_and_is_idempotent(self):
-        call_command("seed_books", stdout=io.StringIO())
+        call_command("seed_books", "--skip-texts", stdout=io.StringIO())
         count = Book.objects.count()
         self.assertGreaterEqual(count, 100)
-        call_command("seed_books", stdout=io.StringIO())
+        call_command("seed_books", "--skip-texts", stdout=io.StringIO())
         self.assertEqual(Book.objects.count(), count)
         self.assertGreaterEqual(Book.objects.values("genre").distinct().count(), 10)
         self.assertFalse(Book.objects.filter(cover_url="").exists())
@@ -143,32 +143,3 @@ class GoogleBooksTests(TestCase):
         bad = client_for(self.user).post("/api/books/import/", {"google_volume_id": "../etc"}, format="json")
         self.assertEqual(bad.status_code, 400)
 
-
-class PreviewTests(TestCase):
-    def setUp(self):
-        from django.core.cache import cache
-        cache.clear()
-        self.book = make_book("Pride and Prejudice", "Jane Austen", isbn="9780141439518")
-
-    def volume(self, vid, viewability, title="Pride and Prejudice"):
-        return {"id": vid, "volumeInfo": {"title": title}, "accessInfo": {"viewability": viewability, "embeddable": True}}
-
-    def test_prefers_full_view_and_caches(self):
-        responses = [{"items": [self.volume("partial1", "PARTIAL")]}, {"items": [self.volume("full1", "ALL_PAGES")]}]
-        with mock.patch("books.google_books._get", side_effect=responses) as get:
-            first = APIClient().get(f"/api/books/{self.book.id}/preview/").data
-            second = APIClient().get(f"/api/books/{self.book.id}/preview/").data
-        self.assertEqual(first, {"available": True, "full_view": True, "volume_id": "full1"})
-        self.assertEqual(second, first)
-        self.assertEqual(get.call_count, 2)  # second request came from the cache
-
-    def test_no_preview_and_unrelated_titles_ignored(self):
-        responses = [{"items": [self.volume("x", "NO_PAGES")]}, {"items": [self.volume("y", "ALL_PAGES", "Other Book")]}, {}]
-        with mock.patch("books.google_books._get", side_effect=responses):
-            data = APIClient().get(f"/api/books/{self.book.id}/preview/").data
-        self.assertEqual(data, {"available": False, "full_view": False, "volume_id": ""})
-
-    @mock.patch("books.google_books._get", side_effect=google_books.GoogleBooksError("down"))
-    def test_google_down_is_503(self, _):
-        self.assertEqual(APIClient().get(f"/api/books/{self.book.id}/preview/").status_code, 503)
-        self.assertEqual(APIClient().get("/api/books/99999/preview/").status_code, 404)

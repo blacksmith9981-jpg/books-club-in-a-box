@@ -1,14 +1,14 @@
-from django.core.cache import cache
 from django.db import IntegrityError
 from django.db.models import Avg, Count, Q
 from rest_framework import generics, permissions, status
+from rest_framework.exceptions import NotFound
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from config.pagination import StandardPagination
 from . import google_books
-from .models import Book
-from .serializers import BookSerializer, ExternalBookSerializer, ImportBookSerializer
+from .models import Book, Chapter
+from .serializers import BookSerializer, BookSummarySerializer, ExternalBookSerializer, ImportBookSerializer
 
 ORDERING = {
     "title": "title",
@@ -52,6 +52,8 @@ class BookListView(generics.ListAPIView):
             qs = qs.filter(Q(title__icontains=search) | Q(author__icontains=search) | Q(genre__icontains=search))
         if genre:
             qs = qs.filter(genre__iexact=genre)
+        if self.request.query_params.get("free") in ("true", "1"):
+            qs = qs.exclude(free_source_url="")
         ordering = ORDERING.get(self.request.query_params.get("ordering", ""), "title")
         return qs.order_by(ordering, "id") if ordering != "-avg_rating" else qs.order_by("-avg_rating", "title", "id")
 
@@ -138,23 +140,46 @@ class ImportBookView(APIView):
         return Response(BookSerializer(books_with_stats().get(pk=book.pk)).data, status=status.HTTP_201_CREATED)
 
 
-class BookPreviewView(APIView):
-    """
-    GET /api/books/<id>/preview/ -> {"available", "full_view", "volume_id"}
-    Finds a Google Books edition that can be read in the embedded viewer
-    (the whole book for public-domain titles, sample pages for others). Cached for a day.
-    """
+
+def free_book_or_404(pk):
+    book = generics.get_object_or_404(Book, pk=pk)
+    if not book.free_to_read:
+        raise NotFound("This book is not in the free library.")
+    return book
+
+
+class ChapterListView(APIView):
+    """GET /api/books/<id>/chapters/ -> table of contents of a free book (+ your saved place)."""
     permission_classes = [permissions.AllowAny]
 
     def get(self, request, pk):
-        book = generics.get_object_or_404(Book, pk=pk)
-        key = f"book-preview:{book.pk}"
-        result = cache.get(key)
-        if result is None:
-            try:
-                result = google_books.find_preview(book.title, book.author, book.isbn, book.google_volume_id or "")
-            except google_books.GoogleBooksError:
-                return Response({"detail": "Previews are unavailable right now. Please try again later."},
-                                status=status.HTTP_503_SERVICE_UNAVAILABLE)
-            cache.set(key, result, 60 * 60 * 24)
-        return Response(result)
+        book = free_book_or_404(pk)
+        progress = None
+        if request.user.is_authenticated:
+            saved = book.reading_progress.filter(user=request.user).first()
+            if saved:
+                progress = {"chapter": saved.chapter, "position": saved.position, "updated_at": saved.updated_at}
+        return Response({
+            "book": BookSummarySerializer(book).data,
+            "source_url": book.free_source_url,
+            "license": "Public domain. Text from Standard Ebooks (CC0 1.0).",
+            "reading_minutes": round(book.free_words / 250),
+            "chapters": list(book.chapters.values("number", "title", "words")),
+            "progress": progress,
+        })
+
+
+class ChapterDetailView(APIView):
+    """GET /api/books/<id>/chapters/<number>/ -> one chapter's cleaned HTML."""
+    permission_classes = [permissions.AllowAny]
+
+    def get(self, request, pk, number):
+        book = free_book_or_404(pk)
+        chapter = generics.get_object_or_404(Chapter, book=book, number=number)
+        total = book.chapters.count()
+        return Response({
+            "number": chapter.number, "title": chapter.title, "content": chapter.content, "words": chapter.words,
+            "total": total,
+            "previous": chapter.number - 1 if chapter.number > 1 else None,
+            "next": chapter.number + 1 if chapter.number < total else None,
+        })

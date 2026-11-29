@@ -58,3 +58,10 @@ The backend already has them, they are tested, and FR-11 (add / view / remove) i
 - Optional `DJANGO_DB_PATH` points the server at another database file (used for load tests on a copy).
 - Waitress (pure-Python production server) added to requirements for realistic load testing; `runserver` is still the everyday command.
 - Open item: owner updates Firefox (installed 95) and repeats the short manual check in TEST_REPORT.md.
+
+## Free library (2026-11-30, replaces the Google Books preview)
+- Google's embedded preview only showed a few pages for most books, so it was removed (endpoint `/api/books/<id>/preview/` and its tests).
+- 49 public-domain classics can now be read in full inside the site: texts from Standard Ebooks (CC0), downloaded once with `fetch_free_texts` into `books/data/texts/` (about 13 MB, gzip) and loaded into the new `Chapter` table by `seed_books`. HTML is reduced to a safe tag list (no attributes, links, images or scripts) before it is stored.
+- 20 classics added to the catalog (149 books); The Republic and A Room of One's Own have no Standard Ebooks edition and stay without a reader.
+- New: `?free=true` filter, `free_to_read` / `reading_minutes` on books, chapters API, `ReadingProgress` (remembers chapter + position per reader).
+- 98 backend tests.

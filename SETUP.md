@@ -16,8 +16,13 @@ Optional demo community (6 clubs, discussions, reviews by demo readers who canno
     python manage.py seed_demo
     python manage.py seed_demo --remove    # deletes all demo readers and their content
 
-`seed_books` loads 129 books in 14 genres from `books/data/catalog.json`
-(covers from Open Library). It is safe to run again; it never duplicates books.
+`seed_books` loads 149 books in 14 genres from `books/data/catalog.json`
+(covers from Open Library) and the **free library**: the full text of 49 public-domain
+classics from `books/data/texts/` (Standard Ebooks, CC0). It is safe to run again; it never
+duplicates books. `python manage.py seed_books --skip-texts` loads only the catalog.
+
+The texts are already in the project. Developers only: `python manage.py fetch_free_texts`
+downloads them again from Standard Ebooks (list in `books/data/free_books.json`).
 
 ## Every day
 
@@ -30,7 +35,7 @@ API: http://127.0.0.1:8000/api/books/   Admin panel: http://127.0.0.1:8000/admin
 
     python manage.py test
 
-Expected: `Ran 92 tests ... OK`. Requirement-by-requirement results: TEST_REPORT.md. Load tests: loadtest/README.md.
+Expected: `Ran 98 tests ... OK`. Requirement-by-requirement results: TEST_REPORT.md. Load tests: loadtest/README.md.
 
 ## Configuration (environment variables, optional for local work)
 
@@ -100,7 +105,11 @@ and accept `?page=` and `?page_size=` (default 24, max 100).
 | Like / unlike a discussion | POST / DELETE | /api/discussions/<id>/like/ -> `{liked, like_count}` | Member |
 | Like / unlike a reply | POST / DELETE | /api/comments/<id>/like/ | Member |
 | Public reader profile | GET | /api/readers/<username>/ (no email) | No |
-| Readable Google edition | GET | /api/books/<id>/preview/ -> `{available, full_view, volume_id}` | No |
+| Free books only | GET | /api/books/?free=true (each book has `free_to_read`, `reading_minutes`) | No |
+| Free book: table of contents | GET | /api/books/<id>/chapters/ -> `{book, chapters[], license, source_url, progress}` | No |
+| Free book: one chapter | GET | /api/books/<id>/chapters/<n>/ -> `{title, content, previous, next, total}` | No |
+| Books I have started | GET | /api/reading-progress/ | Yes |
+| Save / read my place | PUT / GET | /api/reading-progress/<book_id>/ `{chapter, position 0-1}` | Yes |
 | Reviews / add review | GET / POST | /api/books/<id>/reviews/ `{rating 1-5, text?}` | Post: yes (one per book) |
 | Review edit / delete | PATCH / DELETE | /api/reviews/<id>/ | Owner |
 | Recommend | POST | /api/recommendations/ `{book, to_username? , club?, message?}` | Yes |
