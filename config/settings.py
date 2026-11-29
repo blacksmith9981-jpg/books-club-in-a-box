@@ -82,7 +82,14 @@ WSGI_APPLICATION = "config.wsgi.application"
 DATABASES = {
     "default": {
         "ENGINE": "django.db.backends.sqlite3",
-        "NAME": BASE_DIR / "db.sqlite3",
+        # DJANGO_DB_PATH lets tests (e.g. the load test) run against a copy of the database.
+        "NAME": os.environ.get("DJANGO_DB_PATH") or BASE_DIR / "db.sqlite3",
+        "OPTIONS": {
+            "timeout": 20,                     # wait for a busy database instead of failing at once
+            "transaction_mode": "IMMEDIATE",   # take the write lock up front: avoids "database is locked" under load
+            # WAL lets readers keep reading while one reader writes (much faster with many users).
+            "init_command": "PRAGMA journal_mode=WAL; PRAGMA synchronous=NORMAL;",
+        },
     }
 }
 

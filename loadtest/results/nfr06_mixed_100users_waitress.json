@@ -1,0 +1,59 @@
+{
+  "scenario": "mixed",
+  "users": 100,
+  "duration_s": 90,
+  "think_s": [
+    1.0,
+    3.0
+  ],
+  "requests": 3766,
+  "failures": 0,
+  "failure_rate_pct": 0.0,
+  "failure_statuses": [],
+  "throughput_rps": 40.2,
+  "p50_s": 0.332,
+  "p95_s": 0.647,
+  "max_s": 1.083,
+  "endpoints": {
+    "GET /books/": {
+      "count": 546,
+      "p95_s": 0.763
+    },
+    "GET /books/<id>/": {
+      "count": 451,
+      "p95_s": 0.545
+    },
+    "GET /books/<id>/reviews/": {
+      "count": 294,
+      "p95_s": 0.533
+    },
+    "GET /books/?search=": {
+      "count": 959,
+      "p95_s": 0.642
+    },
+    "GET /clubs/": {
+      "count": 300,
+      "p95_s": 0.66
+    },
+    "GET /clubs/<id>/discussions/": {
+      "count": 286,
+      "p95_s": 0.612
+    },
+    "GET /discussions/<id>/comments/": {
+      "count": 227,
+      "p95_s": 0.6
+    },
+    "GET /me/": {
+      "count": 187,
+      "p95_s": 0.623
+    },
+    "GET /reading-list/": {
+      "count": 228,
+      "p95_s": 0.554
+    },
+    "POST /reading-list/": {
+      "count": 288,
+      "p95_s": 0.588
+    }
+  }
+}

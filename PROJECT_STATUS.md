@@ -30,7 +30,7 @@ The backend already has them, they are tested, and FR-11 (add / view / remove) i
 | 4. API integration | **Done** 2026-11-26 — every page uses the API; recipient picker and reading statuses brought forward from Phase 5; `seed_demo` demo content; 23 frontend + 63 backend tests |
 | 5. Feature completion (Google Books search UI) | **Done** 2026-11-27 — search + "Add to the collection" in the frontend; import de-duplicates by volume, ISBN or title + author; clean descriptions and genres; English editions; 25 frontend + 67 backend tests |
 | Redesign (owner request) | **Done** 2026-11-27 — likes, public reader profiles, reading previews on the backend; full visual redesign on the frontend; 77 backend + 27 frontend tests |
-| 6. Testing | Not started |
+| 6. Testing | **Done** 2026-11-29 — see TEST_REPORT.md: FR-01..12 pass; NFR-01/02/03/05/06/08 pass; NFR-07 Chrome+Edge pass, Firefox needs updating; NFR-04 N/A (local). 92 backend + 28 frontend tests |
 | 7. Finalization | Not started |
 
 ## Phase 2 notes
@@ -51,3 +51,10 @@ The backend already has them, they are tested, and FR-11 (add / view / remove) i
 - Likes: `DiscussionLike` / `CommentLike` (one per reader, members only). Discussions return like_count, liked, last_activity; replies return like_count, liked.
 - `/api/readers/<username>/` public profile: bio, interests, stats, currently reading, circles, recent reviews. Never includes the email. The profile page tells readers what is visible.
 - `/api/books/<id>/preview/` finds a Google Books edition that can be read in the embedded viewer, preferring full view (public-domain). Cached for a day in memory. Google has no free full scan of some classics (e.g. Frankenstein, Dracula); those show sample pages.
+
+## Phase 6 notes
+- Requirement-by-requirement acceptance tests: `config/tests_requirements.py`.
+- Load test script and results: `loadtest/`. SQLite now runs in WAL mode with an immediate write lock and a 20 s busy wait (settings), which removed slow saves under load.
+- Optional `DJANGO_DB_PATH` points the server at another database file (used for load tests on a copy).
+- Waitress (pure-Python production server) added to requirements for realistic load testing; `runserver` is still the everyday command.
+- Open item: owner updates Firefox (installed 95) and repeats the short manual check in TEST_REPORT.md.

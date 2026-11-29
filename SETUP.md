@@ -30,7 +30,7 @@ API: http://127.0.0.1:8000/api/books/   Admin panel: http://127.0.0.1:8000/admin
 
     python manage.py test
 
-Expected: `Ran 77 tests ... OK`.
+Expected: `Ran 92 tests ... OK`. Requirement-by-requirement results: TEST_REPORT.md. Load tests: loadtest/README.md.
 
 ## Configuration (environment variables, optional for local work)
 
