@@ -253,3 +253,28 @@ describe('clubs and discussions', () => {
     expect(screen.getByText('1 reading circle to discover')).toBeInTheDocument()
   })
 })
+
+describe('NFR-03 usability: clearly labelled navigation', () => {
+  it('labels browsing, searching, clubs and discussions', async () => {
+    const club = { id: 3, name: 'Classics Circle', description: 'Old books.', creator: { id: 9, username: 'amna' }, current_book_detail: null, member_count: 1, is_member: false, created_at: '2026-11-01T10:00:00Z' }
+    fakeServer({
+      'GET /books/genres/': () => [200, []],
+      'GET /books/': () => [200, page([book(1, 'First Book')])],
+      'GET /clubs/': () => [200, page([club])],
+      'GET /clubs/3/': () => [200, club],
+      'GET /clubs/3/members/': () => [200, []],
+      'GET /clubs/3/discussions/': () => [200, page([])],
+    })
+    const user = userEvent.setup()
+    renderAt('/')
+    const nav = screen.getByRole('navigation', { name: 'Primary navigation' })
+    for (const label of ['Discover', 'Clubs', 'My shelf', 'Reader picks']) expect(within(nav).getByRole('link', { name: label })).toBeInTheDocument()
+    expect(await screen.findByLabelText('Search the collection')).toBeInTheDocument()
+    expect(screen.getByLabelText('Genre')).toBeInTheDocument()
+    await user.click(within(nav).getByRole('link', { name: 'Clubs' }))
+    expect(await screen.findByLabelText('Find a reading circle')).toBeInTheDocument()
+    await user.click(await screen.findByRole('link', { name: 'Classics Circle' }))
+    expect(await screen.findByRole('tab', { name: 'Discussion' })).toHaveAttribute('aria-selected', 'true')
+    expect(screen.getByRole('heading', { name: 'The conversation continues.' })).toBeInTheDocument()
+  })
+})
