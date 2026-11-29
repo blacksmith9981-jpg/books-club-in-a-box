@@ -22,8 +22,8 @@ FREE TOOLS AND SERVICES (listed for completeness - no payment required)
 - Open Library Covers API (free): https://openlibrary.org/dev/docs/api/covers
 - Standard Ebooks (free, CC0 public domain): https://standardebooks.org
   Project resource: backend/books/data/texts/ (49 public-domain books)
-- Vercel, Hobby plan (free): https://vercel.com - planned frontend hosting
-- PythonAnywhere, free plan: https://www.pythonanywhere.com - planned backend hosting
+- Vercel, Hobby plan (free): https://vercel.com - hosts the live website: https://books-club-in-a-box.vercel.app
+- PythonAnywhere, free plan: https://www.pythonanywhere.com - hosts the live API: https://booksclub.pythonanywhere.com
 - GitHub (free): https://github.com
 - Trello (free plan): https://trello.com
 - draw.io / diagrams.net (free): https://www.drawio.com

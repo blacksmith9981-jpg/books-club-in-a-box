@@ -1,5 +1,7 @@
 # Deployment guide
 
+Live site: https://books-club-in-a-box.vercel.app (API: https://booksclub.pythonanywhere.com/api/).
+
 The live site uses two free services:
 
 - **PythonAnywhere** runs the Django API and keeps the SQLite database: `https://USERNAME.pythonanywhere.com/api/`

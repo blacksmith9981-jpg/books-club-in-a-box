@@ -70,8 +70,8 @@ Every tool, framework, library, platform and service used in the project, what i
 
 | Platform | Cost | How we use it | Screenshot |
 |---|---|---|---|
-| Vercel | Free (Hobby plan) | Hosts the built React website; redeploys automatically from GitHub | `vercel_dashboard.png` (to add after deployment) |
-| PythonAnywhere | Free plan | Runs the Django API and keeps the SQLite database file | `pythonanywhere_dashboard.png` (to add after deployment) |
+| Vercel | Free (Hobby plan) | Hosts the live React website at https://books-club-in-a-box.vercel.app; redeploys automatically after every push to GitHub | `vercel_dashboard.png` (to add after deployment) |
+| PythonAnywhere | Free plan | Runs the live Django API at https://booksclub.pythonanywhere.com and keeps the SQLite database file | `pythonanywhere_dashboard.png` (to add after deployment) |
 
 ## Screenshots
 

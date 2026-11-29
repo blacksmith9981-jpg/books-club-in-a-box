@@ -4,6 +4,9 @@ A web platform for readers: discover books, **read 49 public-domain classics in 
 
 Software Engineering course project, Salim Habib University, Fall 2026. Team: Muhammad Hayyan (F25CSC064), Sharjeel Mahmood (F25CSC107), Nasir Jafri (F25CSC051).
 
+**Live site:** https://books-club-in-a-box.vercel.app  
+**Live API:** https://booksclub.pythonanywhere.com/api/books/
+
 ![Home page](docs/SRS/screenshots/01_home.png)
 
 ## Features
@@ -133,6 +136,7 @@ Results for every requirement, the load tests (50 and 100 simultaneous users) an
 - [Tools and Technologies](docs/Tools_and_Technologies/Tools_and_Technologies.md)
 - [Backend setup and API reference](backend/SETUP.md)
 - [Test report](backend/TEST_REPORT.md)
+- [Deployment guide](docs/DEPLOYMENT.md)
 - [Paid tools](Paid_Tools_Links.txt)
 
 ## Credits

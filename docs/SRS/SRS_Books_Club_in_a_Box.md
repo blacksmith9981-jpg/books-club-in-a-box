@@ -25,6 +25,7 @@ Salim Habib University, Department of Computer Science, Software Engineering, Fa
 | 0.1 | Before 2026-11-24 | Project team | Course instructor | Revised project proposal with eight system diagrams |
 | 0.2 | Before 2026-11-24 | Project team | Course instructor | User stories US-01 to US-12 with acceptance criteria; requirements recorded in Trello |
 | 0.9 | 2026-11-29 | Project team | Project team | Implementation verified against every requirement (test report) |
+| 1.1 | 2026-11-30 | Project team | Project team | Live deployment recorded (Vercel and PythonAnywhere) |
 | 1.0 | 2026-11-30 | Project team | Pending instructor sign-off (Section 12) | Complete SRS following the course template, aligned with the delivered system, including approved changes CR-1 to CR-6 |
 
 # 1. Introduction
@@ -638,8 +639,8 @@ None. The system only needs a device with a web browser and an internet connecti
 | Google Books API | v1 | Search and import of books not in the catalog (optional, free key) | Search terms out; book metadata in |
 | Open Library Covers API | current | Cover images by ISBN, loaded by the browser | ISBN in URL; image back |
 | Standard Ebooks (GitHub) | current | One-time download of public-domain texts (not used at run time) | Book text files |
-| Vercel (planned) | Hobby plan | Hosting the built React frontend | Static files over HTTPS |
-| PythonAnywhere (planned) | Free plan | Hosting the Django API and SQLite file | WSGI application |
+| Vercel | Hobby plan | Hosts the React frontend at https://books-club-in-a-box.vercel.app | Static files over HTTPS |
+| PythonAnywhere | Free plan (Python 3.13) | Hosts the Django API and SQLite file at https://booksclub.pythonanywhere.com | WSGI application |
 
 ## 4.4 Communication Interfaces
 
@@ -657,7 +658,7 @@ The measured result of every requirement is recorded in the test report; the sum
 | NFR-1 | Security (password security) | The system shall store passwords only as salted cryptographic hashes (PBKDF2-SHA256) and shall never display or return stored passwords. | Pass: stored as pbkdf2_sha256; equal passwords give different hashes; never in API responses |
 | NFR-2 | Performance | The system shall display book search results within 3 seconds for at least 95% of requests with 50 concurrent users. | Pass: 95% within 0.11 s (1,434 requests, 0 failures) |
 | NFR-3 | Usability | The system shall provide clearly labelled navigation for browsing books, searching, joining clubs and accessing discussions; a new user should register, find a book and join a club within 5 minutes without training. | Pass: labelled navigation verified by automated test and manual review |
-| NFR-4 | Reliability / Availability | The deployed system shall target at least 99% monthly availability, excluding planned maintenance. | To be measured after deployment with an uptime monitor (Appendix C) |
+| NFR-4 | Reliability / Availability | The deployed system shall target at least 99% monthly availability, excluding planned maintenance. | Deployed 2026-11-30; monthly availability to be measured with an uptime monitor (Appendix C) |
 | NFR-5 | Reliability (data reliability) | A successfully submitted review or discussion post shall remain available after the user signs out and signs in again. | Pass: verified with real sign-out and sign-in |
 | NFR-6 | Scalability | The system shall support at least 100 concurrent active users with request failures not exceeding 1%. | Pass: 3,766 requests, 0 failures, 95% within 0.65 s |
 | NFR-7 | Portability / Compatibility | The system shall support the latest stable versions of Google Chrome, Mozilla Firefox and Microsoft Edge. | Chrome 158 and Edge 158 pass; latest Firefox to be confirmed (Appendix C) |
@@ -675,7 +676,7 @@ The measured result of every requirement is recorded in the test report; the sum
 
 **Documentation and training:** README with installation, configuration and execution instructions; backend setup and API reference; test report; this SRS; tools and technologies document. No training is needed for readers.
 
-**Deployment and support:** Frontend on Vercel and backend with the SQLite database on PythonAnywhere (free plans). The project team maintains the system until the end of the course.
+**Deployment and support:** Frontend on Vercel (https://books-club-in-a-box.vercel.app) and backend with the SQLite database on PythonAnywhere (https://booksclub.pythonanywhere.com), both on free plans; the steps are in `docs/DEPLOYMENT.md`. The project team maintains the system until the end of the course.
 
 # 7. Development Methodology and Tools
 
@@ -704,7 +705,7 @@ The measured result of every requirement is recorded in the test report; the sum
 | UI/UX design | Not used (designed directly in code) | The interface was designed and reviewed in the browser |
 | Code editor | Visual Studio Code | Writing and running the code |
 | Testing | Django test runner, Vitest, Testing Library, Postman, custom load-test script | Unit and acceptance tests, API checks, load tests |
-| CI/CD | Vercel automatic deployment from GitHub (planned) | Builds and publishes the frontend after each push |
+| CI/CD | Vercel automatic deployment from GitHub | Builds and publishes the frontend after each push (live since 2026-11-30) |
 | Communication | WhatsApp | Daily team communication |
 
 ## 7.3 Requirement Tracking in the Tool
@@ -781,7 +782,7 @@ The ER diagram is in Appendix B (Figure B-8).
 | Testing | Test report and acceptance tests | 2026-11-29 | All Must requirements pass |
 | Development | Free library and reader (CR-5) | 2026-11-30 | Tests pass, browser check done |
 | Documentation | SRS, README, tools document | 2026-11-30 | Follows the course template |
-| Release | Deployment to Vercel and PythonAnywhere; GitHub submission | Before the course deadline | Live site checked in three browsers; repository accessible to the instructor |
+| Release | Deployment to Vercel and PythonAnywhere; GitHub submission | 2026-11-30 | Live site checked page by page; repository public and accessible to the instructor |
 
 # 11. Change Management
 
@@ -902,7 +903,7 @@ The proposal's original diagrams were drawn in draw.io (diagrams.net). Where the
 |---|---|---|---|---|
 | 1 | Confirm each team member's role (cover page and Section 12) | Project team | 2026-11-30 | Closed |
 | 2 | Update Firefox to the latest version and repeat the browser check (NFR-7) | ROLE_QA | Before submission | Open |
-| 3 | Deploy to Vercel and PythonAnywhere and check the live site in three browsers | ROLE_TECH | Before submission | Open |
+| 3 | Deploy to Vercel and PythonAnywhere and check the live site (https://books-club-in-a-box.vercel.app) | ROLE_TECH | 2026-11-30 | Closed |
 | 4 | Start uptime monitoring of the live site to measure NFR-4 | ROLE_TECH | After deployment | Open |
 | 5 | Set up a daily copy of the live SQLite database and test one restore (NFR-10) | ROLE_TECH | After deployment | Open |
 | 6 | Instructor sign-off (Section 12) | Course instructor | After submission | Open |
