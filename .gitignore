@@ -18,6 +18,7 @@ dist/
 .env
 .env.*
 !.env.example
+!frontend/.env.production
 
 # Generated or system files
 docs/SRS/SRS_Books_Club_in_a_Box.html
