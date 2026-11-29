@@ -87,11 +87,13 @@ DATABASES = {
         "OPTIONS": {
             "timeout": 20,                     # wait for a busy database instead of failing at once
             "transaction_mode": "IMMEDIATE",   # take the write lock up front: avoids "database is locked" under load
-            # WAL lets readers keep reading while one reader writes (much faster with many users).
-            "init_command": "PRAGMA journal_mode=WAL; PRAGMA synchronous=NORMAL;",
         },
     }
 }
+# WAL lets readers keep reading while one reader writes (much faster with many users).
+# Hosts whose disks are network file systems may not support it: set DJANGO_SQLITE_WAL=false there.
+if env_bool("DJANGO_SQLITE_WAL", True):
+    DATABASES["default"]["OPTIONS"]["init_command"] = "PRAGMA journal_mode=WAL; PRAGMA synchronous=NORMAL;"
 
 AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
@@ -105,8 +107,19 @@ TIME_ZONE = "UTC"
 USE_I18N = True
 USE_TZ = True
 
-STATIC_URL = "static/"
+STATIC_URL = "/static/"
+STATIC_ROOT = BASE_DIR / "staticfiles"   # filled by "python manage.py collectstatic" on the server
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
+
+# --- Hosting (applies when DJANGO_DEBUG=false) ------------------------------
+# Admin sign-in over HTTPS needs the site's own address here, e.g. https://name.pythonanywhere.com
+CSRF_TRUSTED_ORIGINS = env_list("DJANGO_CSRF_TRUSTED_ORIGINS", [f"https://{host}" for host in ALLOWED_HOSTS if host not in ("localhost", "127.0.0.1")])
+if not DEBUG:
+    SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")  # the host's proxy handles HTTPS
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
+    SECURE_CONTENT_TYPE_NOSNIFF = True
+    X_FRAME_OPTIONS = "DENY"
 
 # --- Django REST Framework -------------------------------------------------
 REST_FRAMEWORK = {
