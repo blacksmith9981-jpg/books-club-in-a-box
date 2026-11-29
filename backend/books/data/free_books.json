@@ -1,0 +1,198 @@
+[
+ {
+  "title": "The Odyssey",
+  "repo": "homer_the-odyssey_william-cullen-bryant"
+ },
+ {
+  "title": "Meditations",
+  "repo": "marcus-aurelius_meditations_george-long"
+ },
+ {
+  "title": "Don Quixote",
+  "repo": "miguel-de-cervantes-saavedra_don-quixote_john-ormsby"
+ },
+ {
+  "title": "Pride and Prejudice",
+  "repo": "jane-austen_pride-and-prejudice"
+ },
+ {
+  "title": "Emma",
+  "repo": "jane-austen_emma"
+ },
+ {
+  "title": "Persuasion",
+  "repo": "jane-austen_persuasion"
+ },
+ {
+  "title": "Frankenstein",
+  "repo": "mary-shelley_frankenstein"
+ },
+ {
+  "title": "Jane Eyre",
+  "repo": "charlotte-bronte_jane-eyre"
+ },
+ {
+  "title": "Wuthering Heights",
+  "repo": "emily-bronte_wuthering-heights"
+ },
+ {
+  "title": "Moby-Dick",
+  "repo": "herman-melville_moby-dick"
+ },
+ {
+  "title": "Walden",
+  "repo": "henry-david-thoreau_walden"
+ },
+ {
+  "title": "North and South",
+  "repo": "elizabeth-gaskell_north-and-south"
+ },
+ {
+  "title": "A Tale of Two Cities",
+  "repo": "charles-dickens_a-tale-of-two-cities"
+ },
+ {
+  "title": "Great Expectations",
+  "repo": "charles-dickens_great-expectations"
+ },
+ {
+  "title": "Crime and Punishment",
+  "repo": "fyodor-dostoevsky_crime-and-punishment_constance-garnett"
+ },
+ {
+  "title": "Little Women",
+  "repo": "louisa-may-alcott_little-women"
+ },
+ {
+  "title": "Middlemarch",
+  "repo": "george-eliot_middlemarch"
+ },
+ {
+  "title": "Anna Karenina",
+  "repo": "leo-tolstoy_anna-karenina_constance-garnett"
+ },
+ {
+  "title": "Strange Case of Dr Jekyll and Mr Hyde",
+  "repo": "robert-louis-stevenson_the-strange-case-of-dr-jekyll-and-mr-hyde"
+ },
+ {
+  "title": "The Picture of Dorian Gray",
+  "repo": "oscar-wilde_the-picture-of-dorian-gray"
+ },
+ {
+  "title": "Dracula",
+  "repo": "bram-stoker_dracula"
+ },
+ {
+  "title": "The Hound of the Baskervilles",
+  "repo": "arthur-conan-doyle_the-hound-of-the-baskervilles"
+ },
+ {
+  "title": "Anne of Green Gables",
+  "repo": "l-m-montgomery_anne-of-green-gables"
+ },
+ {
+  "title": "The Secret Garden",
+  "repo": "frances-hodgson-burnett_the-secret-garden"
+ },
+ {
+  "title": "The Prophet",
+  "repo": "kahlil-gibran_the-prophet"
+ },
+ {
+  "title": "The Great Gatsby",
+  "repo": "f-scott-fitzgerald_the-great-gatsby"
+ },
+ {
+  "title": "Mrs Dalloway",
+  "repo": "virginia-woolf_mrs-dalloway"
+ },
+ {
+  "title": "To the Lighthouse",
+  "repo": "virginia-woolf_to-the-lighthouse"
+ },
+ {
+  "title": "Alice's Adventures in Wonderland",
+  "repo": "lewis-carroll_alices-adventures-in-wonderland_john-tenniel"
+ },
+ {
+  "title": "The Adventures of Sherlock Holmes",
+  "repo": "arthur-conan-doyle_the-adventures-of-sherlock-holmes"
+ },
+ {
+  "title": "The Time Machine",
+  "repo": "h-g-wells_the-time-machine"
+ },
+ {
+  "title": "The War of the Worlds",
+  "repo": "h-g-wells_the-war-of-the-worlds"
+ },
+ {
+  "title": "Treasure Island",
+  "repo": "robert-louis-stevenson_treasure-island"
+ },
+ {
+  "title": "Adventures of Huckleberry Finn",
+  "repo": "mark-twain_the-adventures-of-huckleberry-finn"
+ },
+ {
+  "title": "The Adventures of Tom Sawyer",
+  "repo": "mark-twain_the-adventures-of-tom-sawyer"
+ },
+ {
+  "title": "The Call of the Wild",
+  "repo": "jack-london_the-call-of-the-wild"
+ },
+ {
+  "title": "Peter Pan",
+  "repo": "j-m-barrie_peter-and-wendy"
+ },
+ {
+  "title": "The Count of Monte Cristo",
+  "repo": "alexandre-dumas_the-count-of-monte-cristo_chapman-and-hall"
+ },
+ {
+  "title": "Les Misérables",
+  "repo": "victor-hugo_les-miserables_isabel-f-hapgood"
+ },
+ {
+  "title": "Sense and Sensibility",
+  "repo": "jane-austen_sense-and-sensibility"
+ },
+ {
+  "title": "The Wonderful Wizard of Oz",
+  "repo": "l-frank-baum_the-wonderful-wizard-of-oz"
+ },
+ {
+  "title": "A Christmas Carol",
+  "repo": "charles-dickens_a-christmas-carol"
+ },
+ {
+  "title": "The Scarlet Letter",
+  "repo": "nathaniel-hawthorne_the-scarlet-letter"
+ },
+ {
+  "title": "The Brothers Karamazov",
+  "repo": "fyodor-dostoevsky_the-brothers-karamazov_constance-garnett"
+ },
+ {
+  "title": "The Jungle Book",
+  "repo": "rudyard-kipling_the-jungle-book"
+ },
+ {
+  "title": "Siddhartha",
+  "repo": "hermann-hesse_siddhartha_various-translators"
+ },
+ {
+  "title": "War and Peace",
+  "repo": "leo-tolstoy_war-and-peace_louise-maude_aylmer-maude"
+ },
+ {
+  "title": "Around the World in Eighty Days",
+  "repo": "jules-verne_around-the-world-in-eighty-days_george-makepeace-towle"
+ },
+ {
+  "title": "The Prince",
+  "repo": "niccolo-machiavelli_the-prince_w-k-marriott"
+ }
+]

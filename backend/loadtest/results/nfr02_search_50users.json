@@ -1,0 +1,23 @@
+{
+  "scenario": "search",
+  "users": 50,
+  "duration_s": 60,
+  "think_s": [
+    1.0,
+    3.0
+  ],
+  "requests": 1414,
+  "failures": 0,
+  "failure_rate_pct": 0.0,
+  "failure_statuses": [],
+  "throughput_rps": 22.6,
+  "p50_s": 0.049,
+  "p95_s": 0.197,
+  "max_s": 1.426,
+  "endpoints": {
+    "GET /books/?search=": {
+      "count": 1414,
+      "p95_s": 0.197
+    }
+  }
+}
