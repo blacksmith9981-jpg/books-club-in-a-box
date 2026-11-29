@@ -46,8 +46,8 @@ React 19, Vite 8, React Router 7, Motion, Tailwind CSS 4 · Django 6.1, Django R
 You need **Python 3.12 or newer**, **Node.js 22** (or 20.19 and newer, with npm) and **Git**. Commands are for Windows PowerShell; on macOS or Linux use `source venv/bin/activate` instead of `.\venv\Scripts\Activate.ps1`.
 
 ```powershell
-git clone <repository-url>
-cd <repository-folder>
+git clone https://github.com/blacksmith9981-jpg/books-club-in-a-box.git
+cd books-club-in-a-box
 ```
 
 ### 1. Backend (terminal 1, in the `backend` folder)

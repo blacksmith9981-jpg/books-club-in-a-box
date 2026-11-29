@@ -1,5 +1,6 @@
 Books Club in a Box - Paid Tools and Services
 =============================================
+Project repository: https://github.com/blacksmith9981-jpg/books-club-in-a-box
 
 PAID / PREMIUM TOOLS USED
 -------------------------
@@ -9,7 +10,8 @@ PAID / PREMIUM TOOLS USED
    How it was used: as a helper during development - explaining and debugging code,
    suggesting fixes, writing and running tests, and helping draft documentation.
    All requirements, decisions and the final work were reviewed and tested by the team.
-   Project resource: the whole repository (no Claude service is needed to run the project).
+   Project link: https://github.com/blacksmith9981-jpg/books-club-in-a-box
+   (no Claude service is needed to run the project).
 
 
 FREE TOOLS AND SERVICES (listed for completeness - no payment required)
